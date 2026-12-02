@@ -108,7 +108,7 @@
       transform-style: preserve-3d;
     }
     .card {
-      position: absolute; left: 0; top: 0;
+      position: absolute; left: 0; top: 0; isolation: isolate;
       transform-style: flat;
       backface-visibility: visible;
       will-change: transform, opacity;
@@ -180,6 +180,79 @@
     .btn:hover { filter: brightness(1.1); }
     .note { margin: 2px 0 0; font-size: 12px; line-height: 1.6; color: var(--quiet); }
 
+    .en { font-size: .82em; color: var(--muted); font-weight: 400; letter-spacing: .01em; }
+    .btn.primary .en { color: rgba(27,16,8,.7); }
+    .h1-en { margin: 12px 0 0; color: var(--muted); font-size: clamp(16px, 1.6vw, 20px); letter-spacing: .01em; }
+    .lede p { margin: 0; }
+    .en-p { margin-top: 10px !important; font-size: 14px; color: var(--quiet); line-height: 1.65; }
+    .chip .en { font-size: 10px; margin-top: -3px; }
+    .toggle .en { margin-left: 2px; }
+
+    /* ---------- colour temperature ---------- */
+    .card::after {
+      content: ""; position: absolute; inset: 0; border-radius: 14px; pointer-events: none;
+      background: var(--tint, transparent); mix-blend-mode: soft-light; opacity: var(--tint-a, 0);
+    }
+    .card::before {
+      content: ""; position: absolute; inset: 0; border-radius: 14px; pointer-events: none; z-index: 1;
+      background: var(--tint, transparent); mix-blend-mode: color; opacity: var(--tint-c, 0);
+    }
+    .temp {
+      position: absolute; left: 50%; bottom: 18px; transform: translateX(-50%);
+      width: min(440px, calc(100% - 32px));
+      padding: 12px 18px 12px; border-radius: 22px;
+      background: rgba(12,13,20,.46); border: 1px solid rgba(255,255,255,.09);
+      backdrop-filter: blur(18px) saturate(1.3); -webkit-backdrop-filter: blur(18px) saturate(1.3);
+      box-shadow: 0 10px 40px rgba(0,0,0,.25);
+      display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: 4px 14px;
+      touch-action: pan-y;
+    }
+    .stage.light .temp { background: rgba(255,255,255,.62); border-color: rgba(0,0,0,.06); color: #2a2724; }
+    .temp .end { font-size: 12px; line-height: 1.2; text-align: center; color: var(--muted); }
+    .temp .end b { display: block; font-weight: 600; color: var(--ink); font-size: 13px; }
+    .stage.light .temp .end b { color: #2a2724; }
+    .temp .end.cool b { color: #8fb8ff; }
+    .temp .end.warm b { color: #ffb27a; }
+    .temp .readout {
+      grid-column: 1 / -1; text-align: center; font-size: 11px; letter-spacing: .14em; color: var(--muted);
+      font-variant-numeric: tabular-nums; margin-top: 2px;
+    }
+    .temp .readout strong { color: var(--ink); font-weight: 600; letter-spacing: .04em; font-size: 12px; }
+    .stage.light .temp .readout strong { color: #2a2724; }
+    .temp-track { position: relative; height: 34px; display: grid; align-items: center; }
+    .temp-track::before {
+      content: ""; position: absolute; left: 0; right: 0; top: 50%; height: 6px; transform: translateY(-50%);
+      border-radius: 999px;
+      background: linear-gradient(90deg, #4f86ff 0%, #8fb8ff 22%, #e9e6df 50%, #ffc58f 76%, #ff7a2f 100%);
+      box-shadow: inset 0 0 0 1px rgba(255,255,255,.12), 0 0 18px rgba(255,255,255,.06);
+    }
+    .temp-track::after {
+      content: ""; position: absolute; left: 50%; top: 50%; width: 2px; height: 14px; transform: translate(-50%, -50%);
+      border-radius: 2px; background: rgba(255,255,255,.55); pointer-events: none;
+    }
+    .temp input[type=range] {
+      -webkit-appearance: none; appearance: none; position: relative; z-index: 1;
+      width: 100%; height: 34px; margin: 0; background: transparent; cursor: pointer;
+    }
+    .temp input[type=range]::-webkit-slider-runnable-track { height: 34px; background: transparent; }
+    .temp input[type=range]::-moz-range-track { height: 34px; background: transparent; }
+    .temp input[type=range]::-webkit-slider-thumb {
+      -webkit-appearance: none; width: 26px; height: 26px; margin-top: 4px; border-radius: 50%;
+      background: var(--thumb, #e9e6df); border: 3px solid #fff;
+      box-shadow: 0 0 0 1px rgba(0,0,0,.18), 0 4px 14px rgba(0,0,0,.35), 0 0 22px var(--thumb-glow, rgba(255,255,255,.25));
+      transition: transform .15s ease;
+    }
+    .temp input[type=range]:active::-webkit-slider-thumb { transform: scale(1.12); }
+    .temp input[type=range]::-moz-range-thumb {
+      width: 20px; height: 20px; border-radius: 50%; background: var(--thumb, #e9e6df); border: 3px solid #fff;
+      box-shadow: 0 0 0 1px rgba(0,0,0,.18), 0 4px 14px rgba(0,0,0,.35), 0 0 22px var(--thumb-glow, rgba(255,255,255,.25));
+    }
+    .temp input[type=range]:focus-visible { outline: none; }
+    .temp input[type=range]:focus-visible::-webkit-slider-thumb { box-shadow: 0 0 0 4px rgba(255,255,255,.35), 0 4px 14px rgba(0,0,0,.35); }
+    .glow { transition: background .4s ease; }
+    .hint { bottom: 118px; }
+    @media (max-width: 560px) { .temp { padding: 10px 14px; gap: 2px 10px; } .hint { bottom: 112px; font-size: 12px; } }
+
     /* ---------- learning panel ---------- */
     .learn {
       max-width: 1440px; margin: 0 auto; padding: 0 clamp(18px, 4vw, 56px) 64px;
@@ -238,16 +311,17 @@
       <strong>Depth Array 深度陣列</strong>
     </div>
     <div class="top-actions">
-      <button class="quiet-button" id="learn-btn" type="button">觀察提示</button>
+      <button class="quiet-button" id="learn-btn" type="button">觀察提示 <span class="en">Notes</span></button>
     </div>
   </header>
 
   <section class="intro" aria-labelledby="page-title">
     <div>
-      <p class="kicker">把平面的圖，排進有深度的空間</p>
+      <p class="kicker">把平面的圖，排進有深度的空間 · <span lang="en">Flat images, deep space</span></p>
       <h1 id="page-title">一張圖是平面。<br><em>一群圖，就有了空間。</em></h1>
+      <p class="h1-en" lang="en">One image is flat. Many images make a space.</p>
     </div>
-    <p class="lede">選一種陣型，用手指拖曳旋轉。觀察越遠的圖如何變淡、變模糊，倒影和地面陰影怎麼讓它「站」在地上。最後，放進你自己的作品。</p>
+    <div class="lede"><p>選一種陣型，用手指拖曳旋轉。觀察越遠的圖如何變淡、變模糊，倒影和地面陰影怎麼讓它「站」在地上。最後，放進你自己的作品。</p><p lang="en" class="en-p">Pick a layout and drag to turn it. Watch how distance fades and blurs each image, and how a reflection makes the whole array stand on a floor. Then drop in your own work.</p></div>
   </section>
 
   <main class="lab">
@@ -263,57 +337,63 @@
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg>
         </button>
       </div>
-      <div class="hint" id="hint">左右拖曳旋轉 · 上下拖曳改變視角</div>
-      <div class="drop">放開，換成你的照片</div>
+      <div class="hint" id="hint">左右拖曳旋轉 · 上下拖曳改變視角 <span class="en">Drag to turn &amp; tilt</span></div>
+      <div class="temp" id="temp-box">
+        <span class="end cool"><b>冷</b>Cool</span>
+        <div class="temp-track"><input type="range" id="temp" min="-100" max="100" value="0" step="1" aria-label="色溫 Colour temperature" aria-valuetext="中性 Neutral"></div>
+        <span class="end warm"><b>暖</b>Warm</span>
+        <div class="readout" id="temp-o">色溫 TEMPERATURE · <strong>5500K</strong> · 中性 Neutral</div>
+      </div>
+      <div class="drop">放開，換成你的照片 · Drop your images</div>
     </div>
 
     <aside class="panel" aria-label="控制面板">
       <section>
         <h3>陣型 LAYOUT</h3>
         <div class="chips" id="chips">
-          <button class="chip" data-layout="radial" aria-pressed="true" type="button"><svg viewBox="0 0 26 20"><path d="M13 10 L3 6 M13 10 L23 6 M13 10 L5 16 M13 10 L21 16 M13 10 L13 2 M13 10 L13 18"/></svg>放射</button>
-          <button class="chip" data-layout="ring" aria-pressed="false" type="button"><svg viewBox="0 0 26 20"><ellipse cx="13" cy="10" rx="10" ry="5"/></svg>環形</button>
-          <button class="chip" data-layout="helix" aria-pressed="false" type="button"><svg viewBox="0 0 26 20"><path d="M4 3 C 22 5, 22 8, 4 10 C 22 12, 22 15, 4 17"/></svg>螺旋</button>
-          <button class="chip" data-layout="wall" aria-pressed="false" type="button"><svg viewBox="0 0 26 20"><path d="M3 4 Q13 9 23 4 M3 10 Q13 15 23 10 M3 16 Q13 21 23 16"/></svg>曲面牆</button>
-          <button class="chip" data-layout="sphere" aria-pressed="false" type="button"><svg viewBox="0 0 26 20"><circle cx="13" cy="10" r="8"/><ellipse cx="13" cy="10" rx="8" ry="3"/><ellipse cx="13" cy="10" rx="3" ry="8"/></svg>球體</button>
-          <button class="chip" data-layout="tunnel" aria-pressed="false" type="button"><svg viewBox="0 0 26 20"><rect x="3" y="3" width="20" height="14" rx="2"/><rect x="8" y="6" width="10" height="8" rx="1"/></svg>隧道</button>
+          <button class="chip" data-layout="radial" aria-pressed="true" type="button"><svg viewBox="0 0 26 20"><path d="M13 10 L3 6 M13 10 L23 6 M13 10 L5 16 M13 10 L21 16 M13 10 L13 2 M13 10 L13 18"/></svg><span>放射</span><span class="en">Radial</span></button>
+          <button class="chip" data-layout="ring" aria-pressed="false" type="button"><svg viewBox="0 0 26 20"><ellipse cx="13" cy="10" rx="10" ry="5"/></svg><span>環形</span><span class="en">Ring</span></button>
+          <button class="chip" data-layout="helix" aria-pressed="false" type="button"><svg viewBox="0 0 26 20"><path d="M4 3 C 22 5, 22 8, 4 10 C 22 12, 22 15, 4 17"/></svg><span>螺旋</span><span class="en">Helix</span></button>
+          <button class="chip" data-layout="wall" aria-pressed="false" type="button"><svg viewBox="0 0 26 20"><path d="M3 4 Q13 9 23 4 M3 10 Q13 15 23 10 M3 16 Q13 21 23 16"/></svg><span>曲面牆</span><span class="en">Wall</span></button>
+          <button class="chip" data-layout="sphere" aria-pressed="false" type="button"><svg viewBox="0 0 26 20"><circle cx="13" cy="10" r="8"/><ellipse cx="13" cy="10" rx="8" ry="3"/><ellipse cx="13" cy="10" rx="3" ry="8"/></svg><span>球體</span><span class="en">Sphere</span></button>
+          <button class="chip" data-layout="tunnel" aria-pressed="false" type="button"><svg viewBox="0 0 26 20"><rect x="3" y="3" width="20" height="14" rx="2"/><rect x="8" y="6" width="10" height="8" rx="1"/></svg><span>隧道</span><span class="en">Tunnel</span></button>
         </div>
       </section>
 
       <section>
         <h3>空間 SPACE</h3>
-        <div class="row"><label for="size">圖片大小</label><output id="size-o"></output><input id="size" type="range" min="50" max="180" value="100"></div>
-        <div class="row"><label for="hole">孔徑</label><output id="hole-o"></output><input id="hole" type="range" min="40" max="220" value="100"></div>
-        <div class="row"><label for="tilt">俯仰視角</label><output id="tilt-o"></output><input id="tilt" type="range" min="-40" max="40" value="-10"></div>
-        <div class="row"><label for="persp">透視強度</label><output id="persp-o"></output><input id="persp" type="range" min="0" max="100" value="55"></div>
+        <div class="row"><label for="size">圖片大小 <span class="en">Size</span></label><output id="size-o"></output><input id="size" type="range" min="50" max="180" value="100"></div>
+        <div class="row"><label for="hole">孔徑 <span class="en">Hole</span></label><output id="hole-o"></output><input id="hole" type="range" min="40" max="220" value="100"></div>
+        <div class="row"><label for="tilt">俯仰視角 <span class="en">Tilt</span></label><output id="tilt-o"></output><input id="tilt" type="range" min="-40" max="40" value="-10"></div>
+        <div class="row"><label for="persp">透視強度 <span class="en">Perspective</span></label><output id="persp-o"></output><input id="persp" type="range" min="0" max="100" value="55"></div>
       </section>
 
       <section>
         <h3>景深 DEPTH</h3>
-        <div class="row"><label for="fade">後方淡出</label><output id="fade-o"></output><input id="fade" type="range" min="0" max="100" value="45"></div>
-        <div class="row"><label for="blur">景深模糊</label><output id="blur-o"></output><input id="blur" type="range" min="0" max="100" value="30"></div>
-        <div class="row"><label for="refl">倒影</label><output id="refl-o"></output><input id="refl" type="range" min="0" max="100" value="35"></div>
-        <div class="row"><label for="speed">自轉速度</label><output id="speed-o"></output><input id="speed" type="range" min="0" max="100" value="30"></div>
-        <div class="toggle">深色背景<span class="switch"><input type="checkbox" id="dark" checked aria-label="深色背景"><span></span></span></div>
+        <div class="row"><label for="fade">後方淡出 <span class="en">Fade</span></label><output id="fade-o"></output><input id="fade" type="range" min="0" max="100" value="45"></div>
+        <div class="row"><label for="blur">景深模糊 <span class="en">Depth blur</span></label><output id="blur-o"></output><input id="blur" type="range" min="0" max="100" value="30"></div>
+        <div class="row"><label for="refl">倒影 <span class="en">Reflection</span></label><output id="refl-o"></output><input id="refl" type="range" min="0" max="100" value="35"></div>
+        <div class="row"><label for="speed">自轉速度 <span class="en">Speed</span></label><output id="speed-o"></output><input id="speed" type="range" min="0" max="100" value="30"></div>
+        <div class="toggle"><span>深色背景 <span class="en">Dark stage</span></span><span class="switch"><input type="checkbox" id="dark" checked aria-label="深色背景"><span></span></span></div>
       </section>
 
       <section>
         <h3>你的作品 YOUR IMAGES</h3>
         <div class="btns">
-          <button class="btn primary" id="upload-btn" type="button">放入自己的照片</button>
-          <button class="btn" id="shuffle-btn" type="button">打亂順序</button>
-          <button class="btn" id="demo-btn" type="button">換回示範圖</button>
+          <button class="btn primary" id="upload-btn" type="button">放入自己的照片 <span class="en">Add your images</span></button>
+          <button class="btn" id="shuffle-btn" type="button">打亂順序 <span class="en">Shuffle</span></button>
+          <button class="btn" id="demo-btn" type="button">示範圖 <span class="en">Demo set</span></button>
         </div>
         <input type="file" id="file" accept="image/*" multiple hidden>
-        <p class="note">照片只在你的裝置上顯示，不會上傳到任何地方。建議 8～30 張；也可以直接把圖片拖進畫面。</p>
+        <p class="note">照片只在你的裝置上顯示，不會上傳到任何地方。建議 8～30 張；也可以直接把圖片拖進畫面。<br><span lang="en">Your images stay on your device — nothing is uploaded.</span></p>
       </section>
     </aside>
   </main>
 
-  <section class="learn" id="learn" aria-label="觀察提示">
-    <article><span class="num">01 · 透視</span><h4>越遠，越小</h4><p>把「透視強度」拉到最低再拉回來。沒有透視時，遠近的圖一樣大，空間就消失了。</p></article>
-    <article><span class="num">02 · 空氣遠近法</span><h4>越遠，越淡、越模糊</h4><p>達文西稱它為空氣透視：遠方的山總是比較淡、比較藍。試著把「後方淡出」和「景深模糊」歸零，看看空間感少了多少。</p></article>
-    <article><span class="num">03 · 落地</span><h4>倒影與陰影讓物體「站住」</h4><p>關掉倒影，作品就像飄在空中。一點點反射，眼睛就會自動想像出一個地面。</p></article>
+  <section class="learn" id="learn" aria-label="觀察提示 Notes">
+    <article><span class="num">01 · 透視 PERSPECTIVE</span><h4>越遠，越小 <span class="en">Farther is smaller</span></h4><p>把「透視強度」拉到最低再拉回來。沒有透視時，遠近的圖一樣大，空間就消失了。</p><p lang="en" class="en-p">Slide perspective to zero and back. Without it, near and far are the same size and the space collapses.</p></article>
+    <article><span class="num">02 · 空氣遠近法 AERIAL PERSPECTIVE</span><h4>越遠，越淡、越模糊 <span class="en">Farther is paler and softer</span></h4><p>達文西稱它為空氣透視：遠方的山總是比較淡、比較藍。試著把「後方淡出」和「景深模糊」歸零，看看空間感少了多少。</p><p lang="en" class="en-p">Leonardo called it aerial perspective: distant hills are always paler and bluer. Set fade and blur to zero and see how much depth you lose.</p></article>
+    <article><span class="num">03 · 落地 GROUNDING</span><h4>倒影與陰影讓物體「站住」 <span class="en">Reflections make it stand</span></h4><p>關掉倒影，作品就像飄在空中。一點點反射，眼睛就會自動想像出一個地面。</p><p lang="en" class="en-p">Without a reflection the array floats. A little mirror and the eye invents a floor.</p></article>
   </section>
 
   <footer>Depth Series 01 · © 2026 Yin-Ping Lin 林英斌 · <a href="https://www.ipadart.net/">ipadart.net</a></footer>
@@ -557,7 +637,7 @@
     // ---------- interaction ----------
     let dragging = false, px = 0, py = 0, lastMoveT = 0
     stage.addEventListener('pointerdown', (e) => {
-      if (e.target.closest('button')) return
+      if (e.target.closest('button, .temp')) return
       dragging = true; px = e.clientX; py = e.clientY; vel = 0; lastMoveT = performance.now()
       stage.setPointerCapture(e.pointerId); stage.classList.add('dragging'); hint.classList.add('hide')
     })
@@ -598,6 +678,31 @@
       })
     })
     $('dark').addEventListener('change', (e) => { S.dark = e.target.checked; applyStatic() })
+
+    // colour temperature: one slider, cool blue to warm amber
+    const COOL = [79, 134, 255], WARM = [255, 122, 47], MID = [233, 230, 223]
+    const mix = (a, b, t) => a.map((v, i) => Math.round(v + (b[i] - v) * t))
+    function applyTemp(v) {
+      const t = v / 100, a = Math.abs(t)
+      const col = t < 0 ? COOL : WARM
+      const thumb = t < 0 ? mix(MID, COOL, a) : mix(MID, WARM, a)
+      stage.style.setProperty('--tint', `rgb(${col.join(',')})`)
+      stage.style.setProperty('--tint-a', (a * 0.85).toFixed(3))
+      stage.style.setProperty('--tint-c', (Math.max(0, a - 0.2) * (t < 0 ? 0.75 : 0.5)).toFixed(3))
+      const box = $('temp-box')
+      box.style.setProperty('--thumb', `rgb(${thumb.join(',')})`)
+      box.style.setProperty('--thumb-glow', `rgba(${col.join(',')},${(0.25 + a * 0.45).toFixed(2)})`)
+      const g = stage.querySelector('.glow')
+      g.style.background = a < 0.02 ? '' : `radial-gradient(60% 50% at 50% 40%, rgba(${col.join(',')},${(0.06 + a * 0.16).toFixed(3)}), transparent 70%)`
+      const kelvin = Math.round((t < 0 ? 5500 + a * 4500 : 5500 - a * 3000) / 100) * 100
+      const word = a < 0.05 ? '中性 Neutral' : t < 0 ? (a > 0.6 ? '清冷 Icy' : '偏冷 Cool') : (a > 0.6 ? '燭光 Candlelight' : '偏暖 Warm')
+      $('temp-o').innerHTML = `色溫 TEMPERATURE · <strong>${kelvin}K</strong> · ${word}`
+      $('temp').setAttribute('aria-valuetext', `${kelvin}K ${word}`)
+    }
+    $('temp').addEventListener('input', (e) => applyTemp(Number(e.target.value)))
+    $('temp').addEventListener('dblclick', (e) => { e.target.value = 0; applyTemp(0) })
+    $('temp').addEventListener('pointerdown', (e) => e.stopPropagation())
+    applyTemp(0)
 
     // play / pause
     const playIcon = $('play-icon')
