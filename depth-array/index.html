@@ -388,6 +388,7 @@
         <p class="pop-title">🎞 影格 FRAMES <span class="en" id="pop-count"></span></p>
         <button class="btn" type="button" id="pop-frames">⬇ 下載影格 <span class="en">Frames</span></button>
         <button class="btn" type="button" id="pop-sheet">▦ 接觸印樣 <span class="en">Contact sheet</span></button>
+        <button class="btn" type="button" id="pop-strip">🎞 膠卷長條圖 <span class="en">Filmstrip for whiteboards</span></button>
         <button class="btn" type="button" id="pop-pdf">📄 PDF 學習單 <span class="en">for Goodnotes</span></button>
         <button class="btn" type="button" id="pop-gif">▶ GIF 動圖 <span class="en">Animated GIF</span></button>
         <div class="gif-speed"><span>速度 <span class="en">Speed</span></span><input type="range" id="gif-fps" min="2" max="24" value="8" aria-label="GIF 每秒張數 frames per second"><output id="gif-fps-o">8 fps</output></div>
@@ -456,6 +457,7 @@
           <div class="btns" style="margin-top:12px">
             <button class="btn" id="dl-frames" type="button">下載影格 <span class="en">Frames</span></button>
             <button class="btn" id="dl-sheet" type="button">接觸印樣 <span class="en">Contact sheet</span></button>
+            <button class="btn" id="dl-strip" type="button">膠卷長條圖 <span class="en">Filmstrip</span></button>
             <button class="btn" id="dl-pdf" type="button">PDF 學習單 <span class="en">Goodnotes</span></button>
             <button class="btn primary" id="dl-gif" type="button">GIF 動圖 <span class="en">Animated GIF</span></button>
           </div>
@@ -757,6 +759,7 @@
     $('pop-sheet').addEventListener('click', () => $('dl-sheet').click())
     $('pop-gif').addEventListener('click', () => $('dl-gif').click())
     $('pop-pdf').addEventListener('click', () => $('dl-pdf').click())
+    $('pop-strip').addEventListener('click', () => $('dl-strip').click())
     $('gif-fps').addEventListener('input', () => { $('gif-fps-o').textContent = $('gif-fps').value + ' fps' })
     document.addEventListener('pointerdown', (e) => {
       const pop = $('frames-pop')
@@ -969,6 +972,42 @@
         const r = await shareOrSave([file], `${baseName()}-contact-sheet`)
         note(r === 'cancelled' ? '已取消。' : '完成：接觸印樣已存好。Done.')
       } catch (e) { note(e && e.message === 'preview' ? '預覽視窗不能下載。請到 lab.ipadart.net/depth-array 使用這個功能。' : '無法產生接觸印樣，請再試一次。') }
+    })
+
+    // ---------- filmstrip: one long image for whiteboards (Goodnotes, Freeform…) ----------
+    $('dl-strip').addEventListener('click', async () => {
+      if (!frames.length) return
+      note('排成膠卷中… Building filmstrip')
+      try {
+        if (!/ipadart\.net$/.test(location.hostname) && location.protocol !== 'file:' && location.hostname !== 'localhost') throw new Error('preview')
+        const imgs = await loadImgs()
+        const n = imgs.length
+        let fh = 420
+        let fw = Math.round(fh * imgs[0].width / imgs[0].height)
+        const gap = 28, padX = 40, top = 34, label = 46
+        // keep the canvas inside what iPad Safari can draw
+        const maxW = 16000
+        const needW = padX * 2 + n * fw + (n - 1) * gap
+        if (needW > maxW) { const k = (maxW - padX * 2 - (n - 1) * gap) / (n * fw); fw = Math.floor(fw * k); fh = Math.floor(fh * k) }
+        const c = document.createElement('canvas')
+        c.width = padX * 2 + n * fw + (n - 1) * gap
+        c.height = top + fh + label + 20
+        const g = c.getContext('2d')
+        g.fillStyle = '#ffffff'; g.fillRect(0, 0, c.width, c.height)
+        imgs.forEach((im, i) => {
+          const x = padX + i * (fw + gap)
+          g.fillStyle = '#e9e5dd'; g.fillRect(x - 3, top - 3, fw + 6, fh + 6)
+          g.drawImage(im, x, top, fw, fh)
+          g.fillStyle = '#1b1814'; g.font = '600 24px -apple-system, "PingFang TC", sans-serif'
+          g.fillText(pad(i + 1), x, top + fh + 34)
+          g.fillStyle = '#8a8378'; g.font = '20px ui-monospace, Menlo, monospace'
+          g.fillText(`${frames[i].t.toFixed(2)}s`, x + 44, top + fh + 33)
+        })
+        const blob = await new Promise((res) => c.toBlob(res, 'image/png'))
+        const file = new File([blob], `${baseName()}-filmstrip.png`, { type: 'image/png' })
+        const r = await shareOrSave([file], `${baseName()}-filmstrip`)
+        note(r === 'cancelled' ? '已取消。' : `完成：${n} 格膠卷長條圖，可直接拖進 Goodnotes 白板。Done.`)
+      } catch (e) { note(e && e.message === 'preview' ? '預覽視窗不能下載。請到 lab.ipadart.net/depth-array 使用這個功能。' : '無法製作膠卷長條圖，請再試一次。') }
     })
 
     // ---------- PDF worksheet (imports into Goodnotes as a notebook) ----------
