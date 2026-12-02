@@ -1145,11 +1145,87 @@
       $('c-dim-o').textContent = $('c-dim').value + '%'
       const pick = Array.from({ length: cnt }, (_, i) => Math.round(i * (n - 1) / Math.max(1, cnt - 1)))
       const imgs = await loadImgs()
-      const W = Math.min(960, imgs[0].width), H = Math.round(W * imgs[0].height / imgs[0].width)
+      const kz = Math.min(1, 960 / Math.max(imgs[0].width, imgs[0].height))
+      const W = Math.round(imgs[0].width * kz), H = Math.round(imgs[0].height * kz)
+      // 1) estimate hand-held camera shake: chain-align each still to the previous one on a small grey copy
+      const S = 4, sw = Math.max(16, Math.round(W / S)), sh = Math.max(16, Math.round(H / S))
+      const sc = document.createElement('canvas'); sc.width = sw; sc.height = sh
+      const sg = sc.getContext('2d', { willReadFrequently: true })
+      const grey = imgs.map((im) => {
+        sg.drawImage(im, 0, 0, sw, sh)
+        const d = sg.getImageData(0, 0, sw, sh).data, gArr = new Float32Array(sw * sh)
+        for (let i = 0; i < sw * sh; i++) gArr[i] = d[i * 4] * 0.3 + d[i * 4 + 1] * 0.59 + d[i * 4 + 2] * 0.11
+        return gArr
+      })
+      // Shake is judged block by block: only textured blocks vote, and the median vote wins,
+      // so a moving subject (or a plain backdrop) cannot drag the alignment along with it.
+      const R = 10, off = [[0, 0]], GB = 4
+      const bw = Math.floor(sw / GB), bh = Math.floor(sh / GB)
+      const blockShift = (a, bArr, bx0, by0) => {
+        let mean = 0, cnt = 0
+        for (let y = by0; y < by0 + bh; y++) for (let x = bx0; x < bx0 + bw; x++) { mean += a[y * sw + x]; cnt++ }
+        mean /= cnt
+        let v = 0
+        for (let y = by0; y < by0 + bh; y++) for (let x = bx0; x < bx0 + bw; x++) v += (a[y * sw + x] - mean) ** 2
+        if (Math.sqrt(v / cnt) < 7) return null // too flat to tell anything
+        let best = Infinity, zero = 0, rx = 0, ry = 0
+        for (let dy = -R; dy <= R; dy++) for (let dx = -R; dx <= R; dx++) {
+          let sum = 0, m = 0
+          for (let y = by0; y < by0 + bh; y++) for (let x = bx0; x < bx0 + bw; x++) {
+            const xx = x + dx, yy = y + dy
+            if (xx < 0 || yy < 0 || xx >= sw || yy >= sh) continue
+            sum += Math.abs(a[y * sw + x] - bArr[yy * sw + xx]); m++
+          }
+          sum /= Math.max(1, m)
+          if (dx === 0 && dy === 0) zero = sum
+          if (sum < best) { best = sum; rx = dx; ry = dy }
+        }
+        return best < zero * 0.85 ? [rx, ry] : [0, 0]
+      }
+      for (let k = 1; k < n; k++) {
+        const votes = []
+        for (let gy = 0; gy < GB; gy++) for (let gx = 0; gx < GB; gx++) {
+          const v = blockShift(grey[k - 1], grey[k], gx * bw, gy * bh)
+          if (v) votes.push(v)
+        }
+        let bx = 0, by = 0
+        if (votes.length >= GB * GB * 0.35) {
+          const med = (arr) => { const t = arr.slice().sort((p, q) => p - q); return t[t.length >> 1] }
+          bx = med(votes.map((v) => v[0])); by = med(votes.map((v) => v[1]))
+        }
+        off.push([off[k - 1][0] + bx * S, off[k - 1][1] + by * S])
+      }
+      // 2) draw every still shifted back into place, then keep only the area all of them cover
+      const mx = Math.max(...off.map((o) => Math.abs(o[0]))), my = Math.max(...off.map((o) => Math.abs(o[1])))
       const tmp = document.createElement('canvas'); tmp.width = W; tmp.height = H
       const tg = tmp.getContext('2d', { willReadFrequently: true })
-      const all = imgs.map((im) => { tg.drawImage(im, 0, 0, W, H); return tg.getImageData(0, 0, W, H).data })
-      const px = W * H
+      const CW = W - 2 * mx, CH = H - 2 * my
+      const all = imgs.map((im, k) => {
+        tg.clearRect(0, 0, W, H)
+        tg.drawImage(im, -off[k][0], -off[k][1], W, H)
+        return tg.getImageData(mx, my, CW, CH).data
+      })
+      const px = CW * CH
+      // motion mask is judged on a blurred half-size copy, so slight shake in leaves and lines does not ghost
+      const BW = Math.max(1, CW >> 1), BH = Math.max(1, CH >> 1)
+      const bc = document.createElement('canvas'); bc.width = BW; bc.height = BH
+      const bgc = bc.getContext('2d', { willReadFrequently: true })
+      const blurAll = imgs.map((im, k) => {
+        bgc.clearRect(0, 0, BW, BH)
+        bgc.filter = 'blur(3px)'
+        bgc.drawImage(im, (-off[k][0] - mx) / 2, (-off[k][1] - my) / 2, W / 2, H / 2)
+        bgc.filter = 'none'
+        return bgc.getImageData(0, 0, BW, BH).data
+      })
+      const bpx = BW * BH
+      const bgB = new Uint8ClampedArray(bpx * 4)
+      const bbuf = new Uint8Array(n)
+      for (let q = 0; q < bpx; q++) {
+        for (let ch = 0; ch < 3; ch++) {
+          for (let k = 0; k < n; k++) bbuf[k] = blurAll[k][q * 4 + ch]
+          bbuf.sort(); bgB[q * 4 + ch] = bbuf[n >> 1]
+        }
+      }
       // background = per-pixel median over every still, so anything that moves drops out
       const bg = new Uint8ClampedArray(px * 4)
       const buf = new Uint8Array(n)
@@ -1167,21 +1243,28 @@
       for (let p = 0; p < px; p++) { out[p * 3] = bg[p * 4] * dim; out[p * 3 + 1] = bg[p * 4 + 1] * dim; out[p * 3 + 2] = bg[p * 4 + 2] * dim }
       const trail = $('c-trail').checked
       pick.forEach((fi, j) => {
-        const f = all[fi]
+        const f = all[fi], fb = blurAll[fi]
         const a = trail ? 0.3 + 0.7 * (cnt > 1 ? j / (cnt - 1) : 1) : 0.9
+        // half-res mask for this still
+        const mask = new Float32Array(bpx)
+        for (let q = 0; q < bpx; q++) {
+          const o = q * 4
+          const d = Math.abs(fb[o] - bgB[o]) + Math.abs(fb[o + 1] - bgB[o + 1]) + Math.abs(fb[o + 2] - bgB[o + 2])
+          mask[q] = Math.min(1, Math.max(0, (d - 40) / 55))
+        }
         for (let p = 0; p < px; p++) {
           const o = p * 4
-          const d = Math.abs(f[o] - bg[o]) + Math.abs(f[o + 1] - bg[o + 1]) + Math.abs(f[o + 2] - bg[o + 2])
-          const m = Math.min(1, Math.max(0, (d - 36) / 70)) * a
+          const xq = Math.min(BW - 1, (p % CW) >> 1), yq = Math.min(BH - 1, ((p / CW) | 0) >> 1)
+          const m = mask[yq * BW + xq] * a
           if (m <= 0) continue
           out[p * 3] += (f[o] - out[p * 3]) * m
           out[p * 3 + 1] += (f[o + 1] - out[p * 3 + 1]) * m
           out[p * 3 + 2] += (f[o + 2] - out[p * 3 + 2]) * m
         }
       })
-      const c = $('chrono-canvas'); c.width = W; c.height = H
+      const c = $('chrono-canvas'); c.width = CW; c.height = CH
       const g = c.getContext('2d')
-      const img = g.createImageData(W, H)
+      const img = g.createImageData(CW, CH)
       for (let p = 0; p < px; p++) { img.data[p * 4] = out[p * 3]; img.data[p * 4 + 1] = out[p * 3 + 1]; img.data[p * 4 + 2] = out[p * 3 + 2]; img.data[p * 4 + 3] = 255 }
       g.putImageData(img, 0, 0)
     }
