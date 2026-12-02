@@ -421,7 +421,7 @@
           <button class="btn" id="demo-btn" type="button">示範圖 <span class="en">Demo set</span></button>
         </div>
         <input type="file" id="file" accept="image/*" multiple hidden>
-        <p class="note">照片只在你的裝置上顯示，不會上傳到任何地方。建議 8～30 張；也可以直接把圖片拖進畫面。<br><span lang="en">Your images stay on your device — nothing is uploaded.</span></p>
+        <p class="note">照片只在你的裝置上顯示，不會上傳到任何地方。建議 8～30 張；張數少時會自動重複排滿。也可以直接把圖片拖進畫面。<br><span lang="en">Your images stay on your device — nothing is uploaded.</span></p>
       </section>
     </aside>
   </main>
@@ -790,7 +790,9 @@
       }))).then((arr) => {
         const ok = arr.filter(Boolean)
         if (!ok.length) return
-        images = ok.length < 6 ? [...ok, ...ok, ...ok].slice(0, Math.max(6, ok.length)) : ok
+        // A few photos are repeated so the array still has enough cards to read as a space.
+        const target = ok.length >= 12 ? ok.length : Math.max(12, Math.ceil(12 / ok.length) * ok.length)
+        images = Array.from({ length: Math.min(target, 24) }, (_, i) => ok[i % ok.length])
         $('demo-btn').disabled = false
         build()
       })
