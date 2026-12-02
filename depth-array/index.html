@@ -430,6 +430,11 @@
           <p class="frames-title">🎞 影格 FRAMES <span class="en" id="frames-name"></span></p>
           <div class="row"><label for="fcount">張數 <span class="en">Frames</span></label><output id="fcount-o">18</output><input id="fcount" type="range" min="8" max="24" value="18"></div>
           <div class="row"><label for="fspan">從頭擷取 <span class="en">First seconds</span></label><output id="fspan-o"></output><input id="fspan" type="range" min="1" max="60" value="10"></div>
+          <div class="btns" style="margin-top:12px">
+            <button class="btn" id="dl-frames" type="button">下載影格 <span class="en">Frames</span></button>
+            <button class="btn" id="dl-sheet" type="button">接觸印樣 <span class="en">Contact sheet</span></button>
+          </div>
+          <p class="note" id="dl-note">影格會存成編號照片（frame-01.jpg…）。在 iPad 上可以直接「儲存影像」到照片。</p>
         </div>
         <input type="file" id="file" accept="image/*,video/*" multiple hidden>
         <p class="note">照片只在你的裝置上顯示，不會上傳到任何地方。建議 8～30 張；張數少時會自動重複排滿。放一段影片，會自動擷取成一圈影格。也可以直接把圖片拖進畫面。<br><span lang="en">Your images stay on your device — nothing is uploaded.</span></p>
@@ -790,7 +795,7 @@
 
     // images
     // ---------- one video → a ring of frames ----------
-    let videoFile = null, videoDur = 0, extracting = 0
+    let videoFile = null, videoDur = 0, extracting = 0, frames = []
     function waitFor(el, ev) { return new Promise((res, rej) => { const ok = () => { cleanup(); res() }, bad = () => { cleanup(); rej(new Error(ev)) }; const cleanup = () => { el.removeEventListener(ev, ok); el.removeEventListener('error', bad) }; el.addEventListener(ev, ok, { once: true }); el.addEventListener('error', bad, { once: true }) }) }
     async function extractFrames() {
       if (!videoFile) return
@@ -815,6 +820,11 @@
         const c = document.createElement('canvas'); c.width = Math.round(vw * scale); c.height = Math.round(vh * scale)
         const g = c.getContext('2d')
         const out = []
+        const big = document.createElement('canvas')
+        const bscale = Math.min(1, 1600 / Math.max(vw, vh))
+        big.width = Math.round(vw * bscale); big.height = Math.round(vh * bscale)
+        const bg = big.getContext('2d')
+        const full = []
         for (let i = 0; i < count; i++) {
           if (job !== extracting) return
           prog.textContent = `擷取影格 ${i + 1} / ${count} · Capturing frames`; prog.classList.add('on')
@@ -822,7 +832,10 @@
           await waitFor(v, 'seeked')
           g.drawImage(v, 0, 0, c.width, c.height)
           out.push({ src: c.toDataURL('image/jpeg', 0.84), ratio: vw / vh })
+          bg.drawImage(v, 0, 0, big.width, big.height)
+          full.push({ src: big.toDataURL('image/jpeg', 0.9), t: v.currentTime })
         }
+        frames = full
         images = out
         $('demo-btn').disabled = false
         build()
@@ -835,6 +848,79 @@
       }
       if (job === extracting) prog.classList.remove('on')
     }
+    // ---------- download frames ----------
+    const baseName = () => (videoFile ? videoFile.name.replace(/\.[^.]+$/, '') : 'depth-array').replace(/[^\w\u4e00-\u9fff-]+/g, '_').slice(0, 40) || 'frames'
+    const pad = (n) => String(n).padStart(2, '0')
+    function dataToBlob(d) {
+      const [head, b64] = d.split(',')
+      const bin = atob(b64), arr = new Uint8Array(bin.length)
+      for (let i = 0; i < bin.length; i++) arr[i] = bin.charCodeAt(i)
+      return new Blob([arr], { type: head.slice(5, head.indexOf(';')) })
+    }
+    function saveBlob(blob, name) {
+      const a = document.createElement('a')
+      a.href = URL.createObjectURL(blob); a.download = name
+      document.body.appendChild(a); a.click(); a.remove()
+      setTimeout(() => URL.revokeObjectURL(a.href), 4000)
+    }
+    function loadScript(src) {
+      return new Promise((res, rej) => { const s = document.createElement('script'); s.src = src; s.onload = res; s.onerror = rej; document.head.appendChild(s) })
+    }
+    const isTouch = matchMedia('(pointer: coarse)').matches
+    async function shareOrSave(files, zipName) {
+      // iPad / iPhone: the share sheet offers "Save Images" straight into Photos.
+      if (isTouch && navigator.canShare && navigator.canShare({ files })) {
+        try { await navigator.share({ files, title: zipName }); return 'shared' } catch (e) { if (e && e.name === 'AbortError') return 'cancelled' }
+      }
+      if (files.length === 1) { saveBlob(files[0], files[0].name); return 'saved' }
+      if (!window.JSZip) await loadScript('https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js')
+      const zip = new window.JSZip()
+      files.forEach((f) => zip.file(f.name, f))
+      saveBlob(await zip.generateAsync({ type: 'blob' }), zipName + '.zip')
+      return 'saved'
+    }
+    const note = (t) => { $('dl-note').textContent = t }
+    $('dl-frames').addEventListener('click', async () => {
+      if (!frames.length) return
+      note('準備檔案中… Preparing')
+      try {
+        const name = baseName()
+        const files = frames.map((f, i) => new File([dataToBlob(f.src)], `${name}-frame-${pad(i + 1)}.jpg`, { type: 'image/jpeg' }))
+        const r = await shareOrSave(files, `${name}-frames`)
+        note(r === 'cancelled' ? '已取消。' : `完成：${files.length} 張影格。Done.`)
+      } catch (_e) { note('這個瀏覽器無法下載，請改用 Safari 或 Chrome 開啟作品網址。') }
+    })
+    $('dl-sheet').addEventListener('click', async () => {
+      if (!frames.length) return
+      note('排版中… Laying out')
+      try {
+        const imgs = await Promise.all(frames.map((f) => new Promise((res) => { const im = new Image(); im.onload = () => res(im); im.src = f.src })))
+        const n = imgs.length, cols = n <= 9 ? 3 : n <= 16 ? 4 : 6, rows = Math.ceil(n / cols)
+        const cw = 480, ch = Math.round(cw * imgs[0].height / imgs[0].width), gap = 16, padX = 48, top = 120, foot = 70
+        const c = document.createElement('canvas')
+        c.width = padX * 2 + cols * cw + (cols - 1) * gap
+        c.height = top + rows * (ch + 34) + (rows - 1) * gap + foot
+        const g = c.getContext('2d')
+        g.fillStyle = '#f6f4ef'; g.fillRect(0, 0, c.width, c.height)
+        g.fillStyle = '#1b1814'; g.font = '600 40px -apple-system, "PingFang TC", sans-serif'
+        g.fillText(videoFile ? videoFile.name : 'Depth Array', padX, 72)
+        g.fillStyle = '#8a8378'; g.font = '24px -apple-system, "PingFang TC", sans-serif'
+        g.fillText(`${n} frames · 接觸印樣 Contact sheet`, padX, 104)
+        imgs.forEach((im, i) => {
+          const x = padX + (i % cols) * (cw + gap), y = top + Math.floor(i / cols) * (ch + 34 + gap)
+          g.drawImage(im, x, y, cw, ch)
+          g.fillStyle = '#8a8378'; g.font = '20px ui-monospace, Menlo, monospace'
+          g.fillText(`${pad(i + 1)} · ${frames[i].t.toFixed(2)}s`, x, y + ch + 24)
+        })
+        g.fillStyle = '#b3ab9f'; g.font = '18px -apple-system, sans-serif'
+        g.fillText('Depth Array · lab.ipadart.net', padX, c.height - 28)
+        const blob = await new Promise((res) => c.toBlob(res, 'image/jpeg', 0.9))
+        const file = new File([blob], `${baseName()}-contact-sheet.jpg`, { type: 'image/jpeg' })
+        const r = await shareOrSave([file], `${baseName()}-contact-sheet`)
+        note(r === 'cancelled' ? '已取消。' : '完成：接觸印樣已存好。Done.')
+      } catch (_e) { note('無法產生接觸印樣，請再試一次。') }
+    })
+
     $('fcount').addEventListener('input', () => { $('fcount-o').textContent = $('fcount').value })
     $('fspan').addEventListener('input', () => { $('fspan-o').textContent = $('fspan').value + 's' })
     $('fcount').addEventListener('change', extractFrames)
