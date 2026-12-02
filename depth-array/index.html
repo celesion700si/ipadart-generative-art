@@ -1,0 +1,667 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <meta name="description" content="Depth Array 深度陣列：把圖片排成可旋轉的 3D 放射、環形、螺旋、曲面牆與球體，也能放進自己的照片。">
+  <meta name="author" content="Yin-Ping Lin">
+  <meta name="theme-color" content="#090a12">
+  <link rel="canonical" href="https://lab.ipadart.net/depth-array/">
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%23090a12'/%3E%3Crect x='7' y='9' width='6' height='14' rx='2' fill='%23ff9a4d' transform='skewY(-12) translate(0 3)'/%3E%3Crect x='19' y='9' width='6' height='14' rx='2' fill='%23ffcf8a' transform='skewY(12) translate(0 -4)'/%3E%3C/svg%3E">
+  <title>Depth Array｜深度陣列</title>
+  <style>
+    :root {
+      color-scheme: dark;
+      --ink: #f5f3ef;
+      --muted: #9a9ca9;
+      --quiet: #6e7180;
+      --bg: #090a12;
+      --panel: #11131d;
+      --panel-2: #161925;
+      --line: rgba(255,255,255,.11);
+      --accent: #ff9a4d;
+      --accent-2: #ffcf8a;
+      --radius: 18px;
+      --stage-bg: #0d0e16;
+    }
+    * { box-sizing: border-box; }
+    html { background: var(--bg); }
+    body {
+      margin: 0;
+      min-width: 320px;
+      color: var(--ink);
+      font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "PingFang TC", "Noto Sans TC", sans-serif;
+      background:
+        radial-gradient(circle at 15% -10%, rgba(255,154,77,.13), transparent 30rem),
+        radial-gradient(circle at 100% 30%, rgba(255,207,138,.07), transparent 32rem),
+        var(--bg);
+      -webkit-font-smoothing: antialiased;
+    }
+    button, input { font: inherit; color: inherit; }
+    button:focus-visible, input:focus-visible { outline: 3px solid rgba(255,154,77,.6); outline-offset: 3px; }
+
+    /* ---------- top bar ---------- */
+    .topbar {
+      min-height: 76px;
+      padding: 14px clamp(18px, 4vw, 56px);
+      border-bottom: 1px solid var(--line);
+      display: grid;
+      grid-template-columns: 1fr auto 1fr;
+      align-items: center;
+      gap: 16px;
+    }
+    .brand { color: var(--ink); text-decoration: none; font-weight: 700; letter-spacing: .02em; font-size: 19px; }
+    .brand span { color: var(--accent); }
+    .work-title { text-align: center; display: grid; gap: 2px; }
+    .eyebrow { font-size: 11px; letter-spacing: .18em; color: var(--muted); }
+    .work-title strong { font-size: 16px; font-weight: 600; }
+    .top-actions { justify-self: end; display: flex; gap: 8px; }
+    .quiet-button {
+      border: 1px solid var(--line); background: transparent; border-radius: 999px;
+      padding: 8px 14px; font-size: 13px; cursor: pointer; color: var(--ink);
+    }
+    .quiet-button:hover { background: rgba(255,255,255,.06); }
+
+    /* ---------- intro ---------- */
+    .intro {
+      padding: clamp(28px, 5vw, 64px) clamp(18px, 4vw, 56px) 18px;
+      display: grid; gap: 18px 48px; grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr); align-items: end;
+      max-width: 1440px; margin: 0 auto;
+    }
+    .kicker { margin: 0 0 10px; color: var(--accent); font-size: 13px; letter-spacing: .12em; }
+    h1 { margin: 0; font-size: clamp(32px, 5vw, 60px); line-height: 1.08; font-weight: 700; letter-spacing: -.01em; }
+    h1 em { font-style: normal; color: var(--accent-2); }
+    .lede { margin: 0; color: var(--muted); font-size: 16px; line-height: 1.75; max-width: 34em; }
+
+    /* ---------- layout ---------- */
+    .lab {
+      max-width: 1440px; margin: 0 auto;
+      padding: 12px clamp(18px, 4vw, 56px) 56px;
+      display: grid; gap: 20px; grid-template-columns: minmax(0, 1fr) 320px; align-items: start;
+    }
+
+    /* ---------- stage ---------- */
+    .stage {
+      position: relative; overflow: hidden; border-radius: 26px; border: 1px solid var(--line);
+      background: var(--stage-bg);
+      height: min(74vh, 760px); min-height: 440px;
+      perspective: 1600px; perspective-origin: 50% 42%;
+      touch-action: none; cursor: grab; user-select: none; -webkit-user-select: none;
+      transition: background .5s ease;
+    }
+    .stage.dragging { cursor: grabbing; }
+    .stage.light { --stage-bg: #f4f3ef; }
+    .floor {
+      position: absolute; left: 50%; top: 50%; width: 70%; height: 90px;
+      transform: translate(-50%, 0); pointer-events: none;
+      background: radial-gradient(closest-side, rgba(0,0,0,.55), transparent);
+      filter: blur(6px); opacity: .9;
+    }
+    .stage.light .floor { background: radial-gradient(closest-side, rgba(40,20,10,.22), transparent); }
+    .glow {
+      position: absolute; inset: 0; pointer-events: none;
+      background: radial-gradient(60% 50% at 50% 40%, rgba(255,154,77,.10), transparent 70%);
+    }
+    .stage.light .glow { background: radial-gradient(60% 50% at 50% 40%, rgba(255,255,255,.7), transparent 70%); }
+    .ring {
+      position: absolute; left: 50%; top: 42%; width: 0; height: 0;
+      transform-style: preserve-3d;
+    }
+    .card {
+      position: absolute; left: 0; top: 0;
+      transform-style: flat;
+      backface-visibility: visible;
+      will-change: transform, opacity;
+    }
+    .card img, .card canvas {
+      display: block; width: 100%; height: 100%; object-fit: cover; border-radius: 14px;
+      pointer-events: none;
+      box-shadow: 0 1px 0 rgba(255,255,255,.08) inset;
+    }
+    .reflect .card img, .reflect .card canvas {
+      -webkit-box-reflect: below 6px linear-gradient(transparent 52%, rgba(0,0,0,var(--refl, .3)));
+    }
+    .hint {
+      position: absolute; left: 50%; bottom: 18px; transform: translateX(-50%);
+      font-size: 13px; color: var(--muted); background: rgba(9,10,18,.55);
+      backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px);
+      border: 1px solid var(--line); border-radius: 999px; padding: 8px 14px;
+      transition: opacity .6s ease; pointer-events: none; white-space: nowrap;
+    }
+    .stage.light .hint { background: rgba(255,255,255,.7); color: #5d5a55; border-color: rgba(0,0,0,.08); }
+    .hint.hide { opacity: 0; }
+    .drop {
+      position: absolute; inset: 12px; border-radius: 20px; border: 2px dashed var(--accent);
+      display: none; place-items: center; font-size: 18px; color: var(--accent-2);
+      background: rgba(9,10,18,.72); pointer-events: none;
+    }
+    .stage.over .drop { display: grid; }
+    .stage-tools { position: absolute; top: 14px; right: 14px; display: flex; gap: 8px; }
+    .icon-btn {
+      width: 38px; height: 38px; border-radius: 12px; border: 1px solid var(--line);
+      background: rgba(9,10,18,.5); backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px);
+      display: grid; place-items: center; cursor: pointer; color: var(--ink);
+    }
+    .stage.light .icon-btn { background: rgba(255,255,255,.7); color: #2a2724; border-color: rgba(0,0,0,.08); }
+    .icon-btn svg { width: 18px; height: 18px; }
+
+    /* ---------- panel ---------- */
+    .panel {
+      background: var(--panel); border: 1px solid var(--line); border-radius: 22px;
+      padding: 18px; display: grid; gap: 18px; position: sticky; top: 16px;
+    }
+    .panel h3 { margin: 0 0 10px; font-size: 11px; letter-spacing: .16em; color: var(--muted); font-weight: 600; }
+    .chips { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
+    .chip {
+      border: 1px solid var(--line); background: var(--panel-2); border-radius: 12px;
+      padding: 9px 4px 8px; font-size: 12px; cursor: pointer; display: grid; gap: 5px; justify-items: center;
+      color: var(--muted);
+    }
+    .chip svg { width: 26px; height: 20px; stroke: currentColor; fill: none; stroke-width: 1.4; }
+    .chip[aria-pressed="true"] { color: var(--ink); border-color: var(--accent); background: rgba(255,154,77,.12); }
+    .row { display: grid; grid-template-columns: 1fr auto; align-items: center; gap: 4px 10px; margin: 0 0 12px; }
+    .row:last-child { margin-bottom: 0; }
+    .row label { font-size: 13px; }
+    .row output { font-size: 12px; color: var(--muted); font-variant-numeric: tabular-nums; }
+    .row input[type=range] { grid-column: 1 / -1; width: 100%; accent-color: var(--accent); margin: 2px 0 0; }
+    .toggle { display: flex; align-items: center; justify-content: space-between; font-size: 13px; margin: 0 0 10px; }
+    .toggle:last-child { margin-bottom: 0; }
+    .switch { position: relative; width: 42px; height: 24px; flex: none; }
+    .switch input { position: absolute; inset: 0; opacity: 0; margin: 0; cursor: pointer; }
+    .switch span { position: absolute; inset: 0; border-radius: 999px; background: #2a2d3b; transition: background .2s; pointer-events: none; }
+    .switch span::after { content: ""; position: absolute; top: 3px; left: 3px; width: 18px; height: 18px; border-radius: 50%; background: #fff; transition: transform .2s; }
+    .switch input:checked + span { background: var(--accent); }
+    .switch input:checked + span::after { transform: translateX(18px); }
+    .btns { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+    .btn {
+      border: 1px solid var(--line); background: var(--panel-2); border-radius: 12px; padding: 10px; font-size: 13px; cursor: pointer;
+    }
+    .btn.primary { grid-column: 1 / -1; background: var(--accent); color: #1b1008; border-color: transparent; font-weight: 600; }
+    .btn:hover { filter: brightness(1.1); }
+    .note { margin: 2px 0 0; font-size: 12px; line-height: 1.6; color: var(--quiet); }
+
+    /* ---------- learning panel ---------- */
+    .learn {
+      max-width: 1440px; margin: 0 auto; padding: 0 clamp(18px, 4vw, 56px) 64px;
+      display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px;
+    }
+    .learn article { border: 1px solid var(--line); border-radius: 20px; padding: 20px; background: rgba(17,19,29,.6); }
+    .learn h4 { margin: 0 0 8px; font-size: 15px; }
+    .learn p { margin: 0; color: var(--muted); font-size: 14px; line-height: 1.7; }
+    .learn .num { color: var(--accent); font-size: 12px; letter-spacing: .14em; display: block; margin-bottom: 8px; }
+    footer { text-align: center; color: var(--quiet); font-size: 12px; padding: 0 0 40px; }
+    footer a { color: var(--muted); }
+
+    /* ---------- embed mode (for an iframe on ipadart.net) ---------- */
+    body.embed { background: transparent; }
+    body.embed .topbar, body.embed .intro, body.embed .panel, body.embed .learn, body.embed footer { display: none; }
+    body.embed .lab { padding: 0; display: block; max-width: none; }
+    body.embed .stage { height: 100vh; min-height: 0; border-radius: 0; border: 0; }
+
+    @media (max-width: 980px) {
+      .lab { grid-template-columns: 1fr; }
+      .panel { position: static; }
+      .intro { grid-template-columns: 1fr; }
+      .learn { grid-template-columns: 1fr; }
+      .stage { height: 62vh; min-height: 380px; }
+    }
+    @media (max-width: 560px) {
+      .topbar { grid-template-columns: auto 1fr auto; }
+      .work-title { text-align: left; }
+      .work-title strong { font-size: 14px; }
+      .eyebrow { display: none; }
+    }
+    @media (prefers-reduced-motion: reduce) { .hint { transition: none; } }
+  </style>
+<!-- seo:start -->
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="iPadART Interactive Lab">
+<meta property="og:url" content="https://lab.ipadart.net/depth-array/">
+<meta property="og:title" content="Depth Array｜深度陣列">
+<meta property="og:description" content="Arrange images into a turning radial, ring, helix, curved wall, sphere or tunnel, then watch distance fade, blur and reflect — or drop in your own work.">
+<meta property="og:image" content="https://lab.ipadart.net/og/depth-array.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Depth Array — 深度陣列">
+<meta property="og:locale" content="zh_TW">
+<meta property="og:locale:alternate" content="en_US">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:image" content="https://lab.ipadart.net/og/depth-array.jpg">
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "WebApplication", "name": "Depth Array", "alternateName": "深度陣列", "url": "https://lab.ipadart.net/depth-array/", "description": "Arrange images into a turning radial, ring, helix, curved wall, sphere or tunnel, then watch distance fade, blur and reflect — or drop in your own work.", "inLanguage": ["en", "zh-Hant"], "image": "https://lab.ipadart.net/og/depth-array.jpg", "dateCreated": "2026", "creator": {"@type": "Person", "@id": "https://www.ipadart.net/#person", "name": "Yin-Ping Lin", "alternateName": "林英斌", "url": "https://www.ipadart.net/"}, "isPartOf": {"@type": "WebSite", "name": "iPadART Interactive Lab", "url": "https://lab.ipadart.net/"}, "applicationCategory": "DesignApplication", "operatingSystem": "Any (web browser)", "offers": {"@type": "Offer", "price": "0", "priceCurrency": "USD"}}</script>
+<!-- seo:end -->
+</head>
+<body>
+  <header class="topbar">
+    <a class="brand" href="../" aria-label="回到 iPadART Interactive Lab">iPad<span>ART</span></a>
+    <div class="work-title">
+      <span class="eyebrow">DEPTH SERIES 01 · INTERACTIVE STUDY 09</span>
+      <strong>Depth Array 深度陣列</strong>
+    </div>
+    <div class="top-actions">
+      <button class="quiet-button" id="learn-btn" type="button">觀察提示</button>
+    </div>
+  </header>
+
+  <section class="intro" aria-labelledby="page-title">
+    <div>
+      <p class="kicker">把平面的圖，排進有深度的空間</p>
+      <h1 id="page-title">一張圖是平面。<br><em>一群圖，就有了空間。</em></h1>
+    </div>
+    <p class="lede">選一種陣型，用手指拖曳旋轉。觀察越遠的圖如何變淡、變模糊，倒影和地面陰影怎麼讓它「站」在地上。最後，放進你自己的作品。</p>
+  </section>
+
+  <main class="lab">
+    <div class="stage reflect" id="stage" aria-label="3D 圖片陣列，可拖曳旋轉" role="img">
+      <div class="glow" aria-hidden="true"></div>
+      <div class="floor" id="floor" aria-hidden="true"></div>
+      <div class="ring" id="ring"></div>
+      <div class="stage-tools">
+        <button class="icon-btn" id="play-btn" type="button" aria-label="暫停自動旋轉">
+          <svg viewBox="0 0 24 24" fill="currentColor" id="play-icon"><rect x="6" y="5" width="4" height="14" rx="1"/><rect x="14" y="5" width="4" height="14" rx="1"/></svg>
+        </button>
+        <button class="icon-btn" id="full-btn" type="button" aria-label="全螢幕">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg>
+        </button>
+      </div>
+      <div class="hint" id="hint">左右拖曳旋轉 · 上下拖曳改變視角</div>
+      <div class="drop">放開，換成你的照片</div>
+    </div>
+
+    <aside class="panel" aria-label="控制面板">
+      <section>
+        <h3>陣型 LAYOUT</h3>
+        <div class="chips" id="chips">
+          <button class="chip" data-layout="radial" aria-pressed="true" type="button"><svg viewBox="0 0 26 20"><path d="M13 10 L3 6 M13 10 L23 6 M13 10 L5 16 M13 10 L21 16 M13 10 L13 2 M13 10 L13 18"/></svg>放射</button>
+          <button class="chip" data-layout="ring" aria-pressed="false" type="button"><svg viewBox="0 0 26 20"><ellipse cx="13" cy="10" rx="10" ry="5"/></svg>環形</button>
+          <button class="chip" data-layout="helix" aria-pressed="false" type="button"><svg viewBox="0 0 26 20"><path d="M4 3 C 22 5, 22 8, 4 10 C 22 12, 22 15, 4 17"/></svg>螺旋</button>
+          <button class="chip" data-layout="wall" aria-pressed="false" type="button"><svg viewBox="0 0 26 20"><path d="M3 4 Q13 9 23 4 M3 10 Q13 15 23 10 M3 16 Q13 21 23 16"/></svg>曲面牆</button>
+          <button class="chip" data-layout="sphere" aria-pressed="false" type="button"><svg viewBox="0 0 26 20"><circle cx="13" cy="10" r="8"/><ellipse cx="13" cy="10" rx="8" ry="3"/><ellipse cx="13" cy="10" rx="3" ry="8"/></svg>球體</button>
+          <button class="chip" data-layout="tunnel" aria-pressed="false" type="button"><svg viewBox="0 0 26 20"><rect x="3" y="3" width="20" height="14" rx="2"/><rect x="8" y="6" width="10" height="8" rx="1"/></svg>隧道</button>
+        </div>
+      </section>
+
+      <section>
+        <h3>空間 SPACE</h3>
+        <div class="row"><label for="size">圖片大小</label><output id="size-o"></output><input id="size" type="range" min="50" max="180" value="100"></div>
+        <div class="row"><label for="hole">孔徑</label><output id="hole-o"></output><input id="hole" type="range" min="40" max="220" value="100"></div>
+        <div class="row"><label for="tilt">俯仰視角</label><output id="tilt-o"></output><input id="tilt" type="range" min="-40" max="40" value="-10"></div>
+        <div class="row"><label for="persp">透視強度</label><output id="persp-o"></output><input id="persp" type="range" min="0" max="100" value="55"></div>
+      </section>
+
+      <section>
+        <h3>景深 DEPTH</h3>
+        <div class="row"><label for="fade">後方淡出</label><output id="fade-o"></output><input id="fade" type="range" min="0" max="100" value="45"></div>
+        <div class="row"><label for="blur">景深模糊</label><output id="blur-o"></output><input id="blur" type="range" min="0" max="100" value="30"></div>
+        <div class="row"><label for="refl">倒影</label><output id="refl-o"></output><input id="refl" type="range" min="0" max="100" value="35"></div>
+        <div class="row"><label for="speed">自轉速度</label><output id="speed-o"></output><input id="speed" type="range" min="0" max="100" value="30"></div>
+        <div class="toggle">深色背景<span class="switch"><input type="checkbox" id="dark" checked aria-label="深色背景"><span></span></span></div>
+      </section>
+
+      <section>
+        <h3>你的作品 YOUR IMAGES</h3>
+        <div class="btns">
+          <button class="btn primary" id="upload-btn" type="button">放入自己的照片</button>
+          <button class="btn" id="shuffle-btn" type="button">打亂順序</button>
+          <button class="btn" id="demo-btn" type="button">換回示範圖</button>
+        </div>
+        <input type="file" id="file" accept="image/*" multiple hidden>
+        <p class="note">照片只在你的裝置上顯示，不會上傳到任何地方。建議 8～30 張；也可以直接把圖片拖進畫面。</p>
+      </section>
+    </aside>
+  </main>
+
+  <section class="learn" id="learn" aria-label="觀察提示">
+    <article><span class="num">01 · 透視</span><h4>越遠，越小</h4><p>把「透視強度」拉到最低再拉回來。沒有透視時，遠近的圖一樣大，空間就消失了。</p></article>
+    <article><span class="num">02 · 空氣遠近法</span><h4>越遠，越淡、越模糊</h4><p>達文西稱它為空氣透視：遠方的山總是比較淡、比較藍。試著把「後方淡出」和「景深模糊」歸零，看看空間感少了多少。</p></article>
+    <article><span class="num">03 · 落地</span><h4>倒影與陰影讓物體「站住」</h4><p>關掉倒影，作品就像飄在空中。一點點反射，眼睛就會自動想像出一個地面。</p></article>
+  </section>
+
+  <footer>Depth Series 01 · © 2026 Yin-Ping Lin 林英斌 · <a href="https://www.ipadart.net/">ipadart.net</a></footer>
+
+  <script>
+  (() => {
+    const params = new URLSearchParams(location.search)
+    if (params.has('embed')) document.body.classList.add('embed')
+
+    const stage = document.getElementById('stage')
+    const ring = document.getElementById('ring')
+    const floor = document.getElementById('floor')
+    const hint = document.getElementById('hint')
+    const $ = (id) => document.getElementById(id)
+
+    // ---------- state ----------
+    const S = {
+      layout: params.get('layout') || 'radial',
+      size: 100, hole: 100, tilt: -10, persp: 55, fade: 45, blur: 30, refl: 35, speed: 30,
+      dark: true,
+    }
+    let spin = 0, vel = 0, swayT = 0, playing = !window.matchMedia('(prefers-reduced-motion: reduce)').matches
+    let images = []      // { src, ratio }
+    let cards = []       // { el, theta, lat, local, depth, offY, lastBlur, lastOp }
+    let maxDepth = 1
+    let visible = true
+
+    // ---------- demo images (drawn, original) ----------
+    const palettes = [
+      ['#f27333', '#8c1f1a'], ['#fabf59', '#d94d26'], ['#4d2620', '#cc6633'], ['#f5e0bf', '#cc7340'],
+      ['#b33326', '#401414'], ['#fc994d', '#f2d9b3'], ['#734030', '#f2a666'], ['#e0592e', '#facc8c'],
+      ['#331f1a', '#a64026'], ['#f7b280', '#99331f'], ['#d98c59', '#59261a'], ['#fce6cc', '#f28040'],
+      ['#99261a', '#fa994d'], ['#ebc799', '#733326'], ['#fa8c40', '#661a1a'], ['#bf4d33', '#fcd9a6'],
+      ['#e8a35c', '#3b1a14'], ['#ffd9a8', '#c2502b'],
+    ]
+    function demoImages() {
+      return palettes.map(([a, b], i) => {
+        const c = document.createElement('canvas')
+        c.width = 360; c.height = 480
+        const g = c.getContext('2d')
+        const grad = g.createLinearGradient(0, 0, 0, 480)
+        grad.addColorStop(0, a); grad.addColorStop(1, b)
+        g.fillStyle = grad; g.fillRect(0, 0, 360, 480)
+        const d = 100 + (i * 74) % 140
+        g.fillStyle = i % 3 === 0 ? 'rgba(255,245,225,.9)' : 'rgba(38,15,13,.85)'
+        g.beginPath()
+        g.arc(40 + d / 2 + (i * 106) % (360 - d - 40), 60 + d / 2 + (i * 142) % (480 - d - 120), d / 2, 0, Math.PI * 2)
+        g.fill()
+        g.fillStyle = 'rgba(0,0,0,.18)'
+        const bh = 80 + (i * 58) % 140
+        g.fillRect(0, 480 - bh, 360, bh)
+        return { src: c.toDataURL('image/jpeg', 0.86), ratio: 0.75 }
+      })
+    }
+
+    // ---------- geometry ----------
+    const R = Math.PI / 180
+    function layoutPlacements(layout, n, W, H, k) {
+      const out = []
+      let radius = 0
+      if (layout === 'ring' || layout === 'radial' || layout === 'helix') {
+        const turns = layout === 'helix' ? 1.7 : 1
+        const per = n / turns
+        const base = layout === 'radial'
+          ? Math.max(W * 0.9, (per * H * 0.3) / (2 * Math.PI))
+          : (W * 1.1) / (2 * Math.tan(Math.PI / Math.max(3, per)))
+        radius = Math.max(40, base * k)
+        const pitch = (H * 1.15) / Math.max(1, per)
+        for (let i = 0; i < n; i++) out.push({
+          theta: (360 * turns * i) / n, lat: 0,
+          local: layout === 'radial' ? 90 : 0,
+          depth: layout === 'radial' ? radius + W / 2 : radius,
+          offY: layout === 'helix' ? (i - (n - 1) / 2) * pitch : 0,
+        })
+      } else if (layout === 'wall') {
+        const rows = Math.max(1, Math.round(Math.sqrt(n / 3)))
+        const cols = Math.ceil(n / rows)
+        const span = Math.min(160, 24 + cols * 14)
+        radius = Math.max(80, ((cols * W * 1.12) / (span * R)) * k)
+        for (let i = 0; i < n; i++) {
+          const r = Math.floor(i / cols), c = i % cols
+          const t = cols > 1 ? c / (cols - 1) : 0.5
+          out.push({ theta: -span / 2 + span * t, lat: 0, local: 0, depth: -radius, offY: (r - (rows - 1) / 2) * H * 1.1 })
+        }
+      } else if (layout === 'tunnel') {
+        const sides = 4, perSide = Math.ceil(n / sides)
+        radius = Math.max(W, H) * 1.1 * k
+        for (let i = 0; i < n; i++) {
+          const side = i % sides, step = Math.floor(i / sides)
+          out.push({ theta: 0, lat: 0, local: 0, depth: -step * W * 0.9 + perSide * W * 0.35, offY: 0, tunnel: side, radius })
+        }
+      } else { // sphere
+        radius = Math.max(80, Math.sqrt((n * W * H) / (4 * Math.PI)) * 1.3 * k)
+        const golden = 180 * (3 - Math.sqrt(5))
+        for (let i = 0; i < n; i++) {
+          const y = 1 - (2 * (i + 0.5)) / n
+          out.push({ theta: i * golden, lat: Math.asin(y) / R, local: 0, depth: radius, offY: 0 })
+        }
+      }
+      return { out, radius }
+    }
+
+    function cardTransform(p, w, h) {
+      if (p.tunnel !== undefined) {
+        // four walls of a corridor running away from the viewer
+        const r = p.radius
+        const walls = [
+          `translate3d(${-r}px,0,${p.depth}px) rotateY(90deg)`,
+          `translate3d(${r}px,0,${p.depth}px) rotateY(-90deg)`,
+          `translate3d(0,${-r * 0.8}px,${p.depth}px) rotateX(-90deg)`,
+          `translate3d(0,${r * 0.8}px,${p.depth}px) rotateX(90deg)`,
+        ]
+        return `translate(${-w / 2}px,${-h / 2}px) ${walls[p.tunnel]}`
+      }
+      return `translate(${-w / 2}px,${-h / 2}px) translateY(${p.offY}px) rotateY(${p.theta}deg) rotateX(${p.lat}deg) translateZ(${p.depth}px) rotateY(${p.local}deg)`
+    }
+
+    // z of a card centre toward the viewer after every rotation
+    function depthOf(p, tilt, sp) {
+      let x = 0, y = 0, z = p.depth
+      if (p.tunnel !== undefined) {
+        const r = p.radius
+        x = [-r, r, 0, 0][p.tunnel]; y = [0, 0, -r * 0.8, r * 0.8][p.tunnel]; z = p.depth
+      } else {
+        let a = p.lat * R
+        ;[y, z] = [y * Math.cos(a) - z * Math.sin(a), y * Math.sin(a) + z * Math.cos(a)]
+        a = p.theta * R
+        ;[x, z] = [x * Math.cos(a) + z * Math.sin(a), -x * Math.sin(a) + z * Math.cos(a)]
+        y += p.offY
+      }
+      let a = sp * R
+      ;[x, z] = [x * Math.cos(a) + z * Math.sin(a), -x * Math.sin(a) + z * Math.cos(a)]
+      a = tilt * R
+      ;[y, z] = [y * Math.cos(a) - z * Math.sin(a), y * Math.sin(a) + z * Math.cos(a)]
+      return z
+    }
+
+    // ---------- build ----------
+    function build() {
+      ring.textContent = ''
+      cards = []
+      const n = images.length
+      if (!n) return
+      const stageH = stage.clientHeight || 600
+      const stageW = stage.clientWidth || 900
+      const ratios = images.map((im) => Math.min(1.6, Math.max(0.5, im.ratio)))
+      // Fit the whole array inside the stage, then apply the user's size choice.
+      const extentOf = (out, radius, H) => S.layout === 'sphere' ? radius : Math.max(0, ...out.map((p) => Math.abs(p.offY || 0))) + H / 2
+      const spanOf = (out, radius, W) => {
+        if (S.layout === 'wall') return Math.max(...out.map((p) => Math.abs(Math.sin(p.theta * R)) * radius)) * 2 + W
+        if (S.layout === 'tunnel') return W * 4
+        return S.layout === 'radial' ? (radius + W / 2) * 2 + W * 0.3 : radius * 2 + W
+      }
+      const perspPx = S.persp <= 0 ? 0 : 5200 - S.persp * 46
+      let H0 = 240
+      let W0 = Math.max(...ratios) * H0
+      let probe = layoutPlacements(S.layout, n, W0, H0, S.hole / 100)
+      const near = S.layout === 'wall' || S.layout === 'tunnel' ? 0 : Math.max(...probe.out.map((p) => p.depth))
+      const mag = perspPx ? perspPx / Math.max(perspPx * 0.35, perspPx - near) : 1
+      const fit = Math.min(
+        (stageW * 0.9) / (spanOf(probe.out, probe.radius, W0) * Math.sqrt(mag)),
+        (stageH * (S.refl > 0 ? 0.62 : 0.78)) / ((extentOf(probe.out, probe.radius, H0) * 2) * Math.sqrt(mag)),
+      )
+      const H = Math.max(40, Math.round(H0 * Math.min(1.4, fit) * (S.size / 100)))
+      const widths = ratios.map((r) => Math.round(H * r))
+      const W = Math.max(...widths)
+      const { out, radius } = layoutPlacements(S.layout, n, W, H, S.hole / 100)
+      maxDepth = 1
+      out.forEach((p, i) => {
+        const el = document.createElement('div')
+        el.className = 'card'
+        const w = widths[i]
+        el.style.width = w + 'px'
+        el.style.height = H + 'px'
+        el.style.transform = cardTransform(p, w, H)
+        const img = new Image()
+        img.decoding = 'async'
+        img.alt = ''
+        img.src = images[i].src
+        el.appendChild(img)
+        ring.appendChild(el)
+        cards.push({ el, p, lastBlur: -1, lastOp: -1 })
+      })
+      cards.forEach((c) => { maxDepth = Math.max(maxDepth, Math.abs(depthOf(c.p, 0, 0)), Math.hypot(c.p.depth, c.p.offY || 0)) })
+      // floor shadow sits under the array
+      const extentY = S.layout === 'sphere' ? radius : Math.max(0, ...out.map((p) => Math.abs(p.offY || 0)))
+      floor.style.top = `calc(42% + ${extentY + H / 2 + 26}px)`
+      floor.style.width = Math.min(stage.clientWidth * 0.95, radius * 2.4 + W) + 'px'
+      floor.style.display = S.layout === 'tunnel' ? 'none' : ''
+      applyStatic()
+      frame(true)
+    }
+
+    function applyStatic() {
+      const p = S.persp <= 0 ? 'none' : Math.round(5200 - S.persp * 46) + 'px'
+      stage.style.perspective = p
+      stage.classList.toggle('reflect', S.refl > 0 && S.layout !== 'tunnel' && S.layout !== 'sphere')
+      stage.style.setProperty('--refl', (S.refl / 100 * 0.7).toFixed(2))
+      stage.classList.toggle('light', !S.dark)
+    }
+
+    // ---------- animation ----------
+    let last = performance.now()
+    function frame(force) {
+      ring.style.transform = `rotateX(${S.tilt}deg) rotateY(${spin}deg)`
+      const fade = S.fade / 100, blur = S.blur / 100
+      const zs = cards.map((c) => depthOf(c.p, S.tilt, spin))
+      let lo = Math.min(...zs), hi = Math.max(...zs)
+      const minRange = maxDepth * 0.6
+      if (hi - lo < minRange) { const mid = (hi + lo) / 2; lo = mid - minRange / 2; hi = mid + minRange / 2 }
+      for (let i = 0; i < cards.length; i++) {
+        const c = cards[i]
+        const zn = Math.max(0, Math.min(1, (zs[i] - lo) / (hi - lo)))  // 0 back .. 1 front
+        const op = Math.round((1 - fade * (1 - zn) * 0.9) * 100) / 100
+        const bl = Math.round(blur * (1 - zn) * 14 * 2) / 2
+        if (force || op !== c.lastOp) { c.el.style.opacity = op; c.lastOp = op }
+        if (force || bl !== c.lastBlur) { c.el.style.filter = bl > 0 ? `blur(${bl}px)` : 'none'; c.lastBlur = bl }
+      }
+    }
+    function tick(now) {
+      const dt = Math.min(50, now - last); last = now
+      if (visible) {
+        if (!dragging) {
+          vel *= Math.pow(0.94, dt / 16)
+          if (S.layout === 'wall') {
+            // a curved wall sways gently instead of turning its back to the viewer
+            if (playing) swayT += dt * S.speed * 0.00003
+            const target = Math.sin(swayT) * 28
+            spin += vel * dt / 16
+            spin += (target - spin) * Math.min(1, dt / 600)
+          } else {
+            const auto = playing ? S.speed * 0.012 : 0
+            spin += (vel + auto) * dt / 16
+          }
+        }
+        frame(false)
+      }
+      requestAnimationFrame(tick)
+    }
+
+    // ---------- interaction ----------
+    let dragging = false, px = 0, py = 0, lastMoveT = 0
+    stage.addEventListener('pointerdown', (e) => {
+      if (e.target.closest('button')) return
+      dragging = true; px = e.clientX; py = e.clientY; vel = 0; lastMoveT = performance.now()
+      stage.setPointerCapture(e.pointerId); stage.classList.add('dragging'); hint.classList.add('hide')
+    })
+    stage.addEventListener('pointermove', (e) => {
+      if (!dragging) return
+      const dx = e.clientX - px, dy = e.clientY - py
+      px = e.clientX; py = e.clientY
+      const t = performance.now(), dt = Math.max(8, t - lastMoveT); lastMoveT = t
+      spin += dx * 0.35
+      vel = (dx * 0.35) * (16 / dt)
+      S.tilt = Math.max(-40, Math.min(40, S.tilt - dy * 0.15))
+      $('tilt').value = Math.round(S.tilt); $('tilt-o').textContent = Math.round(S.tilt) + '°'
+    })
+    const end = () => { dragging = false; stage.classList.remove('dragging') }
+    stage.addEventListener('pointerup', end)
+    stage.addEventListener('pointercancel', end)
+    stage.addEventListener('keydown', () => {})
+
+    // layout chips
+    document.getElementById('chips').addEventListener('click', (e) => {
+      const b = e.target.closest('.chip'); if (!b) return
+      S.layout = b.dataset.layout
+      if (S.layout === 'wall') { spin = 0; swayT = 0 }
+      document.querySelectorAll('.chip').forEach((c) => c.setAttribute('aria-pressed', String(c === b)))
+      build()
+    })
+
+    // sliders
+    const fmt = { size: (v) => v + '%', hole: (v) => v + '%', tilt: (v) => v + '°', persp: (v) => v, fade: (v) => v + '%', blur: (v) => v + '%', refl: (v) => v + '%', speed: (v) => v }
+    const rebuildKeys = new Set(['size', 'hole', 'persp'])
+    Object.keys(fmt).forEach((k) => {
+      const input = $(k), out = $(k + '-o')
+      input.value = S[k]; out.textContent = fmt[k](S[k])
+      input.addEventListener('input', () => {
+        S[k] = Number(input.value); out.textContent = fmt[k](S[k])
+        if (rebuildKeys.has(k)) build()
+        else { applyStatic(); frame(true) }
+      })
+    })
+    $('dark').addEventListener('change', (e) => { S.dark = e.target.checked; applyStatic() })
+
+    // play / pause
+    const playIcon = $('play-icon')
+    $('play-btn').addEventListener('click', () => {
+      playing = !playing
+      $('play-btn').setAttribute('aria-label', playing ? '暫停自動旋轉' : '開始自動旋轉')
+      playIcon.innerHTML = playing
+        ? '<rect x="6" y="5" width="4" height="14" rx="1"/><rect x="14" y="5" width="4" height="14" rx="1"/>'
+        : '<path d="M8 5.5v13a1 1 0 0 0 1.5.86l10.5-6.5a1 1 0 0 0 0-1.72L9.5 4.64A1 1 0 0 0 8 5.5z"/>'
+    })
+    $('full-btn').addEventListener('click', () => {
+      const el = stage
+      if (document.fullscreenElement || document.webkitFullscreenElement) {
+        (document.exitFullscreen || document.webkitExitFullscreen).call(document)
+      } else if (el.requestFullscreen) el.requestFullscreen()
+      else if (el.webkitRequestFullscreen) el.webkitRequestFullscreen()
+    })
+    document.addEventListener('fullscreenchange', () => setTimeout(build, 60))
+
+    // images
+    function loadFiles(files) {
+      const list = [...files].filter((f) => f.type.startsWith('image/')).slice(0, 40)
+      if (!list.length) return
+      Promise.all(list.map((f) => new Promise((res) => {
+        const url = URL.createObjectURL(f)
+        const im = new Image()
+        im.onload = () => res({ src: url, ratio: im.naturalWidth / im.naturalHeight || 0.75 })
+        im.onerror = () => res(null)
+        im.src = url
+      }))).then((arr) => {
+        const ok = arr.filter(Boolean)
+        if (!ok.length) return
+        images = ok.length < 6 ? [...ok, ...ok, ...ok].slice(0, Math.max(6, ok.length)) : ok
+        build()
+      })
+    }
+    $('upload-btn').addEventListener('click', () => $('file').click())
+    $('file').addEventListener('change', (e) => loadFiles(e.target.files))
+    $('demo-btn').addEventListener('click', () => { images = demoImages(); build() })
+    $('shuffle-btn').addEventListener('click', () => {
+      for (let i = images.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [images[i], images[j]] = [images[j], images[i]] }
+      build()
+    })
+    stage.addEventListener('dragover', (e) => { e.preventDefault(); stage.classList.add('over') })
+    stage.addEventListener('dragleave', () => stage.classList.remove('over'))
+    stage.addEventListener('drop', (e) => { e.preventDefault(); stage.classList.remove('over'); loadFiles(e.dataTransfer.files) })
+
+    $('learn-btn').addEventListener('click', () => document.getElementById('learn').scrollIntoView({ behavior: 'smooth' }))
+
+    // pause when off screen (keeps an embedded iframe light)
+    if ('IntersectionObserver' in window) {
+      new IntersectionObserver((es) => { visible = es[0].isIntersecting }).observe(stage)
+    }
+    document.addEventListener('visibilitychange', () => { visible = !document.hidden })
+    let rt = 0
+    window.addEventListener('resize', () => { clearTimeout(rt); rt = setTimeout(build, 150) })
+
+    // start
+    document.querySelectorAll('.chip').forEach((c) => c.setAttribute('aria-pressed', String(c.dataset.layout === S.layout)))
+    images = demoImages()
+    build()
+    setTimeout(() => hint.classList.add('hide'), 6000)
+    requestAnimationFrame((t) => { last = t; tick(t) })
+  })()
+  </script>
+</body>
+</html>

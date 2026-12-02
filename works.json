@@ -27,6 +27,22 @@
   ],
   "works": [
     {
+      "id": "depth-array",
+      "type": "tool",
+      "number": "09",
+      "year": 2026,
+      "ipad": true,
+      "title": "Depth Array",
+      "title_zh": "深度陣列",
+      "kind": "3D SPATIAL ARRAY · DEPTH SERIES 01",
+      "desc_en": "Arrange images into a turning radial, ring, helix, curved wall, sphere or tunnel, then watch distance fade, blur and reflect — or drop in your own work.",
+      "desc_zh": "把圖片排成可旋轉的放射、環形、螺旋、曲面牆、球體與隧道，觀察遠近如何變淡、變模糊、映出倒影；也能放進自己的作品。",
+      "cta": "BUILD THE ARRAY",
+      "lesson": null,
+      "lesson_en": null,
+      "lesson_url": null
+    },
+    {
       "id": "fluent-type",
       "type": "tool",
       "number": "08",
