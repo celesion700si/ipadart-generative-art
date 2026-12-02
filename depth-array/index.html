@@ -251,7 +251,29 @@
     .temp input[type=range]:focus-visible::-webkit-slider-thumb { box-shadow: 0 0 0 4px rgba(255,255,255,.35), 0 4px 14px rgba(0,0,0,.35); }
     .glow { transition: background .4s ease; }
     .hint { bottom: 118px; }
+    @media (max-width: 560px) { .stage .dock { top: 10px; left: 10px; max-width: calc(100% - 110px); } .stage .dock button { min-width: 30px; padding: 0 4px; height: 32px; } .stage .dock button svg { width: 19px; height: 15px; } .stage .dock .dock-add span { display: none; } .stage .dock-sep { margin: 0 2px; } .stage-tools { top: 10px; right: 10px; } }
     @media (max-width: 560px) { .temp { padding: 10px 14px; gap: 2px 10px; } .hint { bottom: 112px; font-size: 12px; } }
+
+    .dock {
+      position: absolute; top: 14px; left: 14px; display: flex; align-items: center; gap: 2px; padding: 4px;
+      border-radius: 14px; background: rgba(9,10,18,.5); border: 1px solid var(--line);
+      backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px); max-width: calc(100% - 120px); overflow-x: auto;
+      scrollbar-width: none;
+    }
+    .dock::-webkit-scrollbar { display: none; }
+    .dock button {
+      flex: none; height: 34px; min-width: 38px; border: 0; border-radius: 10px; background: transparent; cursor: pointer;
+      color: var(--muted); display: grid; place-items: center; padding: 0 8px;
+    }
+    .dock button svg { width: 22px; height: 17px; stroke: currentColor; fill: none; stroke-width: 1.5; stroke-linecap: round; }
+    .dock button[aria-pressed="true"] { color: var(--ink); background: rgba(255,154,77,.2); }
+    .dock button:hover { color: var(--ink); }
+    .dock-sep { width: 1px; height: 20px; background: var(--line); margin: 0 4px; flex: none; }
+    .dock .dock-add { display: flex; gap: 4px; color: var(--accent-2); font-size: 12px; }
+    .dock .dock-add svg { width: 16px; height: 16px; stroke-width: 2; }
+    .stage.light .dock { background: rgba(255,255,255,.7); border-color: rgba(0,0,0,.08); }
+    .stage.light .dock button { color: #6b665f; }
+    .stage.light .dock button[aria-pressed="true"] { color: #1b1008; }
 
     /* ---------- learning panel ---------- */
     .learn {
@@ -329,6 +351,16 @@
       <div class="glow" aria-hidden="true"></div>
       <div class="floor" id="floor" aria-hidden="true"></div>
       <div class="ring" id="ring"></div>
+      <div class="dock" id="dock" role="toolbar" aria-label="陣型 Layout">
+        <button type="button" data-layout="radial" title="放射 Radial"><svg viewBox="0 0 26 20"><path d="M13 10 L3 6 M13 10 L23 6 M13 10 L5 16 M13 10 L21 16 M13 10 L13 2 M13 10 L13 18"/></svg></button>
+        <button type="button" data-layout="ring" title="環形 Ring"><svg viewBox="0 0 26 20"><ellipse cx="13" cy="10" rx="10" ry="5"/></svg></button>
+        <button type="button" data-layout="helix" title="螺旋 Helix"><svg viewBox="0 0 26 20"><path d="M4 3 C 22 5, 22 8, 4 10 C 22 12, 22 15, 4 17"/></svg></button>
+        <button type="button" data-layout="wall" title="曲面牆 Wall"><svg viewBox="0 0 26 20"><path d="M3 4 Q13 9 23 4 M3 10 Q13 15 23 10 M3 16 Q13 21 23 16"/></svg></button>
+        <button type="button" data-layout="sphere" title="球體 Sphere"><svg viewBox="0 0 26 20"><circle cx="13" cy="10" r="8"/><ellipse cx="13" cy="10" rx="8" ry="3"/><ellipse cx="13" cy="10" rx="3" ry="8"/></svg></button>
+        <button type="button" data-layout="tunnel" title="隧道 Tunnel"><svg viewBox="0 0 26 20"><rect x="3" y="3" width="20" height="14" rx="2"/><rect x="8" y="6" width="10" height="8" rx="1"/></svg></button>
+        <span class="dock-sep" aria-hidden="true"></span>
+        <button type="button" id="dock-upload" class="dock-add" title="放入自己的照片 Add your images"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg><span>照片</span></button>
+      </div>
       <div class="stage-tools">
         <button class="icon-btn" id="play-btn" type="button" aria-label="暫停自動旋轉">
           <svg viewBox="0 0 24 24" fill="currentColor" id="play-icon"><rect x="6" y="5" width="4" height="14" rx="1"/><rect x="14" y="5" width="4" height="14" rx="1"/></svg>
@@ -637,7 +669,7 @@
     // ---------- interaction ----------
     let dragging = false, px = 0, py = 0, lastMoveT = 0
     stage.addEventListener('pointerdown', (e) => {
-      if (e.target.closest('button, .temp')) return
+      if (e.target.closest('button, .temp, .dock')) return
       dragging = true; px = e.clientX; py = e.clientY; vel = 0; lastMoveT = performance.now()
       stage.setPointerCapture(e.pointerId); stage.classList.add('dragging'); hint.classList.add('hide')
     })
@@ -657,13 +689,19 @@
     stage.addEventListener('keydown', () => {})
 
     // layout chips
-    document.getElementById('chips').addEventListener('click', (e) => {
-      const b = e.target.closest('.chip'); if (!b) return
-      S.layout = b.dataset.layout
+    function setLayout(name) {
+      S.layout = name
       if (S.layout === 'wall') { spin = 0; swayT = 0 }
-      document.querySelectorAll('.chip').forEach((c) => c.setAttribute('aria-pressed', String(c === b)))
+      document.querySelectorAll('[data-layout]').forEach((c) => c.setAttribute('aria-pressed', String(c.dataset.layout === name)))
       build()
+    }
+    document.getElementById('chips').addEventListener('click', (e) => {
+      const b = e.target.closest('.chip'); if (b) setLayout(b.dataset.layout)
     })
+    document.getElementById('dock').addEventListener('click', (e) => {
+      const b = e.target.closest('[data-layout]'); if (b) setLayout(b.dataset.layout)
+    })
+    $('dock-upload').addEventListener('click', () => $('file').click())
 
     // sliders
     const fmt = { size: (v) => v + '%', hole: (v) => v + '%', tilt: (v) => v + '°', persp: (v) => v, fade: (v) => v + '%', blur: (v) => v + '%', refl: (v) => v + '%', speed: (v) => v }
@@ -761,7 +799,7 @@
     window.addEventListener('resize', () => { clearTimeout(rt); rt = setTimeout(build, 150) })
 
     // start
-    document.querySelectorAll('.chip').forEach((c) => c.setAttribute('aria-pressed', String(c.dataset.layout === S.layout)))
+    document.querySelectorAll('[data-layout]').forEach((c) => c.setAttribute('aria-pressed', String(c.dataset.layout === S.layout)))
     images = demoImages()
     build()
     setTimeout(() => hint.classList.add('hide'), 6000)
