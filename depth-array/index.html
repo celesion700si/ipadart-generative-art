@@ -178,6 +178,7 @@
     }
     .btn.primary { grid-column: 1 / -1; background: var(--accent); color: #1b1008; border-color: transparent; font-weight: 600; }
     .btn:hover { filter: brightness(1.1); }
+    .btn:disabled { opacity: .4; cursor: default; filter: none; }
     .note { margin: 2px 0 0; font-size: 12px; line-height: 1.6; color: var(--quiet); }
 
     .en { font-size: .82em; color: var(--muted); font-weight: 400; letter-spacing: .01em; }
@@ -274,6 +275,9 @@
     .stage.light .dock { background: rgba(255,255,255,.7); border-color: rgba(0,0,0,.08); }
     .stage.light .dock button { color: #6b665f; }
     .stage.light .dock button[aria-pressed="true"] { color: #1b1008; }
+
+    .stage.pseudo-full { position: fixed; inset: 0; z-index: 50; height: 100vh; height: 100dvh; min-height: 0; border-radius: 0; border: 0; }
+    body.no-scroll { overflow: hidden; }
 
     /* ---------- learning panel ---------- */
     .learn {
@@ -622,7 +626,7 @@
     function applyStatic() {
       const p = S.persp <= 0 ? 'none' : Math.round(5200 - S.persp * 46) + 'px'
       stage.style.perspective = p
-      stage.classList.toggle('reflect', S.refl > 0 && S.layout !== 'tunnel' && S.layout !== 'sphere')
+      stage.classList.toggle('reflect', S.refl > 0 && S.layout !== 'tunnel')
       stage.style.setProperty('--refl', (S.refl / 100 * 0.7).toFixed(2))
       stage.classList.toggle('light', !S.dark)
     }
@@ -711,6 +715,7 @@
       input.value = S[k]; out.textContent = fmt[k](S[k])
       input.addEventListener('input', () => {
         S[k] = Number(input.value); out.textContent = fmt[k](S[k])
+        if (k === 'speed' && !playing && S.speed > 0) $('play-btn').click()
         if (rebuildKeys.has(k)) build()
         else { applyStatic(); frame(true) }
       })
@@ -751,13 +756,25 @@
         ? '<rect x="6" y="5" width="4" height="14" rx="1"/><rect x="14" y="5" width="4" height="14" rx="1"/>'
         : '<path d="M8 5.5v13a1 1 0 0 0 1.5.86l10.5-6.5a1 1 0 0 0 0-1.72L9.5 4.64A1 1 0 0 0 8 5.5z"/>'
     })
-    $('full-btn').addEventListener('click', () => {
-      const el = stage
+    // Real fullscreen where allowed; otherwise (e.g. inside a sandboxed frame) fill the window instead.
+    function setPseudo(on) {
+      stage.classList.toggle('pseudo-full', on)
+      document.body.classList.toggle('no-scroll', on)
+      setTimeout(build, 60)
+    }
+    $('full-btn').addEventListener('click', async () => {
+      if (stage.classList.contains('pseudo-full')) { setPseudo(false); return }
       if (document.fullscreenElement || document.webkitFullscreenElement) {
-        (document.exitFullscreen || document.webkitExitFullscreen).call(document)
-      } else if (el.requestFullscreen) el.requestFullscreen()
-      else if (el.webkitRequestFullscreen) el.webkitRequestFullscreen()
+        try { await (document.exitFullscreen || document.webkitExitFullscreen).call(document) } catch (_e) { /* ignore */ }
+        return
+      }
+      const req = stage.requestFullscreen || stage.webkitRequestFullscreen
+      try {
+        if (!req || document.fullscreenEnabled === false) throw new Error('blocked')
+        await req.call(stage)
+      } catch (_e) { setPseudo(true) }
     })
+    document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && stage.classList.contains('pseudo-full')) setPseudo(false) })
     document.addEventListener('fullscreenchange', () => setTimeout(build, 60))
 
     // images
@@ -774,12 +791,14 @@
         const ok = arr.filter(Boolean)
         if (!ok.length) return
         images = ok.length < 6 ? [...ok, ...ok, ...ok].slice(0, Math.max(6, ok.length)) : ok
+        $('demo-btn').disabled = false
         build()
       })
     }
     $('upload-btn').addEventListener('click', () => $('file').click())
     $('file').addEventListener('change', (e) => loadFiles(e.target.files))
-    $('demo-btn').addEventListener('click', () => { images = demoImages(); build() })
+    $('demo-btn').addEventListener('click', () => { images = demoImages(); $('demo-btn').disabled = true; build() })
+    $('demo-btn').disabled = true
     $('shuffle-btn').addEventListener('click', () => {
       for (let i = images.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [images[i], images[j]] = [images[j], images[i]] }
       build()
@@ -788,7 +807,7 @@
     stage.addEventListener('dragleave', () => stage.classList.remove('over'))
     stage.addEventListener('drop', (e) => { e.preventDefault(); stage.classList.remove('over'); loadFiles(e.dataTransfer.files) })
 
-    $('learn-btn').addEventListener('click', () => document.getElementById('learn').scrollIntoView({ behavior: 'smooth' }))
+    $('learn-btn').addEventListener('click', () => { if (stage.classList.contains('pseudo-full')) setPseudo(false); document.getElementById('learn').scrollIntoView({ behavior: 'smooth' }) })
 
     // pause when off screen (keeps an embedded iframe light)
     if ('IntersectionObserver' in window) {
