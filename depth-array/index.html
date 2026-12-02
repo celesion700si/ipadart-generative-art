@@ -178,6 +178,11 @@
     }
     .btn.primary { grid-column: 1 / -1; background: var(--accent); color: #1b1008; border-color: transparent; font-weight: 600; }
     .btn:hover { filter: brightness(1.1); }
+    .frames { margin-top: 14px; padding-top: 12px; border-top: 1px solid var(--line); }
+    .frames-title { margin: 0 0 10px; font-size: 12px; color: var(--accent-2); letter-spacing: .08em; }
+    .progress { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); padding: 12px 18px; border-radius: 16px;
+      background: rgba(9,10,18,.7); border: 1px solid var(--line); font-size: 14px; display: none; backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); }
+    .progress.on { display: block; }
     .btn:disabled { opacity: .4; cursor: default; filter: none; }
     .note { margin: 2px 0 0; font-size: 12px; line-height: 1.6; color: var(--quiet); }
 
@@ -363,7 +368,7 @@
         <button type="button" data-layout="sphere" title="球體 Sphere"><svg viewBox="0 0 26 20"><circle cx="13" cy="10" r="8"/><ellipse cx="13" cy="10" rx="8" ry="3"/><ellipse cx="13" cy="10" rx="3" ry="8"/></svg></button>
         <button type="button" data-layout="tunnel" title="隧道 Tunnel"><svg viewBox="0 0 26 20"><rect x="3" y="3" width="20" height="14" rx="2"/><rect x="8" y="6" width="10" height="8" rx="1"/></svg></button>
         <span class="dock-sep" aria-hidden="true"></span>
-        <button type="button" id="dock-upload" class="dock-add" title="放入自己的照片 Add your images"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg><span>照片</span></button>
+        <button type="button" id="dock-upload" class="dock-add" title="放入照片或一段影片 Add images or a video"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg><span>照片／影片</span></button>
       </div>
       <div class="stage-tools">
         <button class="icon-btn" id="play-btn" type="button" aria-label="暫停自動旋轉">
@@ -380,6 +385,7 @@
         <span class="end warm"><b>暖</b>Warm</span>
         <div class="readout" id="temp-o">色溫 TEMPERATURE · <strong>5500K</strong> · 中性 Neutral</div>
       </div>
+      <div class="progress" id="progress" role="status" aria-live="polite"></div>
       <div class="drop">放開，換成你的照片 · Drop your images</div>
     </div>
 
@@ -414,14 +420,19 @@
       </section>
 
       <section>
-        <h3>你的作品 YOUR IMAGES</h3>
+        <h3>你的作品 YOUR IMAGES &amp; VIDEO</h3>
         <div class="btns">
-          <button class="btn primary" id="upload-btn" type="button">放入自己的照片 <span class="en">Add your images</span></button>
+          <button class="btn primary" id="upload-btn" type="button">放入照片或一段影片 <span class="en">Add images or a video</span></button>
           <button class="btn" id="shuffle-btn" type="button">打亂順序 <span class="en">Shuffle</span></button>
           <button class="btn" id="demo-btn" type="button">示範圖 <span class="en">Demo set</span></button>
         </div>
-        <input type="file" id="file" accept="image/*" multiple hidden>
-        <p class="note">照片只在你的裝置上顯示，不會上傳到任何地方。建議 8～30 張；張數少時會自動重複排滿。也可以直接把圖片拖進畫面。<br><span lang="en">Your images stay on your device — nothing is uploaded.</span></p>
+        <div class="frames" id="frames" hidden>
+          <p class="frames-title">🎞 影格 FRAMES <span class="en" id="frames-name"></span></p>
+          <div class="row"><label for="fcount">張數 <span class="en">Frames</span></label><output id="fcount-o">18</output><input id="fcount" type="range" min="8" max="24" value="18"></div>
+          <div class="row"><label for="fspan">從頭擷取 <span class="en">First seconds</span></label><output id="fspan-o"></output><input id="fspan" type="range" min="1" max="60" value="10"></div>
+        </div>
+        <input type="file" id="file" accept="image/*,video/*" multiple hidden>
+        <p class="note">照片只在你的裝置上顯示，不會上傳到任何地方。建議 8～30 張；張數少時會自動重複排滿。放一段影片，會自動擷取成一圈影格。也可以直接把圖片拖進畫面。<br><span lang="en">Your images stay on your device — nothing is uploaded.</span></p>
       </section>
     </aside>
   </main>
@@ -778,9 +789,69 @@
     document.addEventListener('fullscreenchange', () => setTimeout(build, 60))
 
     // images
+    // ---------- one video → a ring of frames ----------
+    let videoFile = null, videoDur = 0, extracting = 0
+    function waitFor(el, ev) { return new Promise((res, rej) => { const ok = () => { cleanup(); res() }, bad = () => { cleanup(); rej(new Error(ev)) }; const cleanup = () => { el.removeEventListener(ev, ok); el.removeEventListener('error', bad) }; el.addEventListener(ev, ok, { once: true }); el.addEventListener('error', bad, { once: true }) }) }
+    async function extractFrames() {
+      if (!videoFile) return
+      const job = ++extracting
+      const prog = $('progress')
+      const v = document.createElement('video')
+      v.muted = true; v.playsInline = true; v.preload = 'auto'
+      const url = URL.createObjectURL(videoFile)
+      v.src = url
+      try {
+        await waitFor(v, 'loadeddata')
+        try { await v.play(); v.pause() } catch (_e) { /* some browsers need this before seeking */ }
+        videoDur = v.duration && isFinite(v.duration) ? v.duration : 10
+        const fspan = $('fspan')
+        fspan.max = Math.max(1, Math.min(60, Math.floor(videoDur)))
+        if (Number(fspan.value) > Number(fspan.max)) fspan.value = fspan.max
+        const span = Math.min(videoDur, Number(fspan.value))
+        $('fspan-o').textContent = span.toFixed(span < 10 ? 1 : 0) + 's'
+        const count = Number($('fcount').value)
+        const vw = v.videoWidth || 640, vh = v.videoHeight || 480
+        const scale = Math.min(1, 520 / Math.max(vw, vh))
+        const c = document.createElement('canvas'); c.width = Math.round(vw * scale); c.height = Math.round(vh * scale)
+        const g = c.getContext('2d')
+        const out = []
+        for (let i = 0; i < count; i++) {
+          if (job !== extracting) return
+          prog.textContent = `擷取影格 ${i + 1} / ${count} · Capturing frames`; prog.classList.add('on')
+          v.currentTime = Math.min(videoDur - 0.05, (span * i) / count + 0.001)
+          await waitFor(v, 'seeked')
+          g.drawImage(v, 0, 0, c.width, c.height)
+          out.push({ src: c.toDataURL('image/jpeg', 0.84), ratio: vw / vh })
+        }
+        images = out
+        $('demo-btn').disabled = false
+        build()
+      } catch (_e) {
+        prog.textContent = '這段影片無法讀取，換一段試試 · This video could not be read'
+        setTimeout(() => prog.classList.remove('on'), 2600)
+        return
+      } finally {
+        URL.revokeObjectURL(url)
+      }
+      if (job === extracting) prog.classList.remove('on')
+    }
+    $('fcount').addEventListener('input', () => { $('fcount-o').textContent = $('fcount').value })
+    $('fspan').addEventListener('input', () => { $('fspan-o').textContent = $('fspan').value + 's' })
+    $('fcount').addEventListener('change', extractFrames)
+    $('fspan').addEventListener('change', extractFrames)
+
     function loadFiles(files) {
+      const vid = [...files].find((f) => f.type.startsWith('video/'))
+      if (vid) {
+        videoFile = vid
+        $('frames').hidden = false
+        $('frames-name').textContent = vid.name.length > 22 ? vid.name.slice(0, 20) + '…' : vid.name
+        extractFrames()
+        return
+      }
       const list = [...files].filter((f) => f.type.startsWith('image/')).slice(0, 40)
       if (!list.length) return
+      videoFile = null; $('frames').hidden = true
       Promise.all(list.map((f) => new Promise((res) => {
         const url = URL.createObjectURL(f)
         const im = new Image()
