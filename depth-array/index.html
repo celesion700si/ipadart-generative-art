@@ -64,12 +64,12 @@
 
     /* ---------- intro ---------- */
     .intro {
-      padding: clamp(28px, 5vw, 64px) clamp(18px, 4vw, 56px) 18px;
+      padding: clamp(20px, 3vw, 36px) clamp(18px, 4vw, 56px) 14px;
       display: grid; gap: 18px 48px; grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr); align-items: end;
       max-width: 1440px; margin: 0 auto;
     }
     .kicker { margin: 0 0 10px; color: var(--accent); font-size: 13px; letter-spacing: .12em; }
-    h1 { margin: 0; font-size: clamp(32px, 5vw, 60px); line-height: 1.08; font-weight: 700; letter-spacing: -.01em; }
+    h1 { margin: 0; font-size: clamp(26px, 3.2vw, 40px); line-height: 1.15; font-weight: 700; letter-spacing: -.01em; }
     h1 em { font-style: normal; color: var(--accent-2); }
     .lede { margin: 0; color: var(--muted); font-size: 16px; line-height: 1.75; max-width: 34em; }
 
@@ -188,7 +188,7 @@
 
     .en { font-size: .82em; color: var(--muted); font-weight: 400; letter-spacing: .01em; }
     .btn.primary .en { color: rgba(27,16,8,.7); }
-    .h1-en { margin: 12px 0 0; color: var(--muted); font-size: clamp(16px, 1.6vw, 20px); letter-spacing: .01em; }
+    .h1-en { margin: 8px 0 0; color: var(--muted); font-size: clamp(14px, 1.2vw, 16px); letter-spacing: .01em; }
     .lede p { margin: 0; }
     .en-p { margin-top: 10px !important; font-size: 14px; color: var(--quiet); line-height: 1.65; }
     .chip .en { font-size: 10px; margin-top: -3px; }
@@ -298,6 +298,40 @@
     .pop-note { margin: 2px 0 0; font-size: 11px; line-height: 1.5; color: var(--muted); }
     .stage.light .pop { background: rgba(255,255,255,.9); color: #2a2724; }
 
+    .stage-col { display: grid; gap: 20px; min-width: 0; }
+    .studio { border: 1px solid var(--line); border-radius: 22px; padding: 22px; background: var(--panel); display: grid; gap: 18px; }
+    .studio-head { display: flex; align-items: flex-end; justify-content: space-between; gap: 16px; flex-wrap: wrap; }
+    .studio-eyebrow { margin: 0 0 6px; font-size: 11px; letter-spacing: .16em; color: var(--muted); }
+    .studio-eyebrow .gn { color: #45BFDB; letter-spacing: .06em; }
+    .studio h2 { margin: 0; font-size: 20px; font-weight: 600; }
+    .studio-head .btn.primary { padding: 12px 18px; }
+    .steps { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
+    .steps li { display: flex; gap: 10px; align-items: flex-start; padding: 12px; border-radius: 14px; background: var(--panel-2); border: 1px solid var(--line); font-size: 13px; line-height: 1.45; }
+    .steps b { flex: none; width: 24px; height: 24px; border-radius: 50%; display: grid; place-items: center; font-size: 12px; color: #0c1a20; background: #45BFDB; }
+    .steps em { display: block; font-style: normal; font-size: 11px; color: var(--quiet); margin-top: 2px; }
+    .studio-body { display: grid; grid-template-columns: 240px minmax(0, 1fr); gap: 18px; align-items: start; }
+    .thumbs { min-height: 132px; border-radius: 14px; border: 1px dashed var(--line); padding: 10px; display: grid; grid-template-columns: repeat(auto-fill, minmax(92px, 1fr)); gap: 8px; align-content: start; }
+    .thumbs.has { border-style: solid; background: #0c0d14; }
+    .thumbs-empty { grid-column: 1 / -1; margin: auto; padding: 36px 8px; text-align: center; color: var(--quiet); font-size: 13px; line-height: 1.7; }
+    .thumbs-empty span { display: block; font-size: 12px; }
+    .thumb { position: relative; margin: 0; border-radius: 8px; overflow: hidden; background: #000; animation: pop .35s ease both; }
+    .thumb img { display: block; width: 100%; aspect-ratio: 16 / 10; object-fit: cover; }
+    .thumb figcaption { position: absolute; left: 4px; bottom: 4px; padding: 1px 5px; border-radius: 5px; font: 600 10px ui-monospace, Menlo, monospace; background: rgba(0,0,0,.6); color: #fff; }
+    @keyframes pop { from { opacity: 0; transform: translateY(6px) scale(.96); } to { opacity: 1; transform: none; } }
+    .exports { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)) minmax(0, 1.2fr); gap: 10px; align-items: stretch; }
+    .btn.exp { display: grid; gap: 2px; text-align: left; padding: 12px 14px; }
+    .btn.exp b { font-size: 14px; font-weight: 600; }
+    .btn.exp small { color: var(--quiet); font-size: 11px; }
+    .exports .gif-speed { padding: 10px 12px; border-radius: 12px; border: 1px solid var(--line); background: var(--panel-2); }
+    .studio-note { margin: 0; }
+    @media (max-width: 760px) {
+      .steps { grid-template-columns: 1fr; }
+      .studio-body { grid-template-columns: 1fr; }
+      .exports { grid-template-columns: 1fr 1fr; }
+      .exports .gif-speed { grid-column: 1 / -1; }
+    }
+    @media (prefers-reduced-motion: reduce) { .thumb { animation: none; } }
+
     /* ---------- learning panel ---------- */
     .learn {
       max-width: 1440px; margin: 0 auto; padding: 0 clamp(18px, 4vw, 56px) 64px;
@@ -312,7 +346,7 @@
 
     /* ---------- embed mode (for an iframe on ipadart.net) ---------- */
     body.embed { background: transparent; }
-    body.embed .topbar, body.embed .intro, body.embed .panel, body.embed .learn, body.embed footer { display: none; }
+    body.embed .topbar, body.embed .intro, body.embed .panel, body.embed .studio, body.embed .learn, body.embed footer { display: none; }
     body.embed .lab { padding: 0; display: block; max-width: none; }
     body.embed .stage { height: 100vh; min-height: 0; border-radius: 0; border: 0; }
 
@@ -366,10 +400,11 @@
       <h1 id="page-title">一張圖是平面。<br><em>一群圖，就有了空間。</em></h1>
       <p class="h1-en" lang="en">One image is flat. Many images make a space.</p>
     </div>
-    <div class="lede"><p>選一種陣型，用手指拖曳旋轉。觀察越遠的圖如何變淡、變模糊，倒影和地面陰影怎麼讓它「站」在地上。最後，放進你自己的作品。</p><p lang="en" class="en-p">Pick a layout and drag to turn it. Watch how distance fades and blurs each image, and how a reflection makes the whole array stand on a floor. Then drop in your own work.</p></div>
+    <div class="lede"><p>拖曳旋轉，看遠近如何讓一群圖長出空間。</p><p lang="en" class="en-p">Drag to turn it, and watch distance turn a set of images into a space.</p></div>
   </section>
 
   <main class="lab">
+    <div class="stage-col">
     <div class="stage reflect" id="stage" aria-label="3D 圖片陣列，可拖曳旋轉" role="img">
       <div class="glow" aria-hidden="true"></div>
       <div class="floor" id="floor" aria-hidden="true"></div>
@@ -392,7 +427,6 @@
         <button class="btn" type="button" id="pop-strip">📄 PDF <span class="en">one still per page</span><span class="size">≈ 1 MB · PDF</span></button>
         
         <button class="btn" type="button" id="pop-gif">▶ GIF 動圖 <span class="en">plays in Goodnotes</span><span class="size">≈ 1 MB · GIF</span></button>
-        <div class="gif-speed"><span>速度 <span class="en">Speed</span></span><input type="range" id="gif-fps" min="2" max="24" value="8" aria-label="GIF 每秒張數 frames per second"><output id="gif-fps-o">8 fps</output></div>
         <p class="pop-note" id="pop-note">截圖取自原始影片（不含 3D 效果）。每種檔案約 1～2 MB，完成後顯示實際大小；在 iPad 上可存進「照片」、「檔案」或 Goodnotes。</p>
       </div>
       <div class="stage-tools">
@@ -412,6 +446,40 @@
       </div>
       <div class="progress" id="progress" role="status" aria-live="polite"></div>
       <div class="drop">放開，換成你的照片 · Drop your images</div>
+    </div>
+
+    <section class="studio" id="studio" aria-labelledby="studio-title">
+      <header class="studio-head">
+        <div>
+          <p class="studio-eyebrow"><span>VIDEO TO STILLS</span> · <span class="gn">for Goodnotes Education</span></p>
+          <h2 id="studio-title">一段影片，變成一張張截圖 <span class="en">Turn one video into stills</span></h2>
+        </div>
+        <button class="btn primary" id="vupload-btn" type="button">🎬 放入一段影片 <span class="en">Choose a video</span></button>
+        <input type="file" id="vfile" accept="video/*" hidden>
+      </header>
+      <ol class="steps">
+        <li><b>1</b><span>放入影片<em>Add a video</em></span></li>
+        <li><b>2</b><span>選張數與秒數<em>Pick count &amp; range</em></span></li>
+        <li><b>3</b><span>存成截圖、PDF 或 GIF<em>Then open it in Goodnotes</em></span></li>
+      </ol>
+      <div class="studio-body">
+        <div class="studio-controls">
+          <div class="row"><label for="fcount">張數 <span class="en">Stills</span></label><output id="fcount-o">18</output><input id="fcount" type="range" min="8" max="24" value="18"></div>
+          <div class="row"><label for="fspan">從頭擷取 <span class="en">First seconds</span></label><output id="fspan-o">10s</output><input id="fspan" type="range" min="1" max="60" value="10"></div>
+          <p class="note"><span id="frames-name">尚未選擇影片 No video yet</span></p>
+        </div>
+        <div class="thumbs" id="thumbs" aria-live="polite">
+          <p class="thumbs-empty">截圖會出現在這裡：01、02、03… 一張張攤開。<span lang="en">Your stills will appear here.</span></p>
+        </div>
+      </div>
+      <div class="exports">
+        <button class="btn exp" id="dl-frames" type="button" disabled><b>⬇ 截圖</b><span class="en">Stills · JPG</span><small>≈ 1.5 MB</small></button>
+        <button class="btn exp" id="dl-strip" type="button" disabled><b>📄 PDF</b><span class="en">1 still / page</span><small>≈ 1 MB</small></button>
+        <button class="btn exp" id="dl-gif" type="button" disabled><b>▶ GIF 動圖</b><span class="en">Loops in Goodnotes</span><small>≈ 1 MB</small></button>
+        <div class="gif-speed"><span>GIF 速度 <span class="en">Speed</span></span><input type="range" id="gif-fps" min="2" max="24" value="8" aria-label="GIF 每秒張數 frames per second"><output id="gif-fps-o">8 fps</output></div>
+      </div>
+      <p class="note studio-note" id="dl-note">截圖取自原始影片，不含 3D 效果；影片只在你的裝置上處理，不會上傳。在 iPad 上存檔時可直接選 Goodnotes：PDF 成為筆記本，GIF 放進頁面會循環播放。</p>
+    </section>
     </div>
 
     <aside class="panel" aria-label="控制面板">
@@ -445,27 +513,14 @@
       </section>
 
       <section>
-        <h3>你的作品 YOUR IMAGES &amp; VIDEO</h3>
+        <h3>你的圖片 YOUR IMAGES</h3>
         <div class="btns">
-          <button class="btn primary" id="upload-btn" type="button">放入照片或一段影片 <span class="en">Add images or a video</span></button>
-          <button class="btn" id="shuffle-btn" type="button">打亂順序 <span class="en">Shuffle</span></button>
-          <button class="btn" id="demo-btn" type="button">示範圖 <span class="en">Demo set</span></button>
-        </div>
-        <div class="frames" id="frames" hidden>
-          <p class="frames-title">🎞 影片截圖 STILLS <span class="en" id="frames-name"></span></p>
-          <div class="row"><label for="fcount">張數 <span class="en">Frames</span></label><output id="fcount-o">18</output><input id="fcount" type="range" min="8" max="24" value="18"></div>
-          <div class="row"><label for="fspan">從頭擷取 <span class="en">First seconds</span></label><output id="fspan-o"></output><input id="fspan" type="range" min="1" max="60" value="10"></div>
-          <div class="btns" style="margin-top:12px">
-            <button class="btn" id="dl-frames" type="button">下載截圖 <span class="en">Stills</span></button>
-            
-            <button class="btn" id="dl-strip" type="button">PDF <span class="en">1 still / page</span></button>
-            
-            <button class="btn primary" id="dl-gif" type="button">GIF 動圖 <span class="en">Animated GIF</span></button>
-          </div>
-          <p class="note" id="dl-note">截圖取自原始影片，不含 3D 旋轉、倒影或模糊。每種檔案約 1～2 MB（18 張為例），完成後顯示實際大小。</p>
+          <button class="btn primary" id="upload-btn" type="button">放入照片 <span class="en">Add images</span></button>
+          <button class="btn" id="shuffle-btn" type="button">打亂 <span class="en">Shuffle</span></button>
+          <button class="btn" id="demo-btn" type="button">示範圖 <span class="en">Demo</span></button>
         </div>
         <input type="file" id="file" accept="image/*,video/*" multiple hidden>
-        <p class="note">照片只在你的裝置上顯示，不會上傳到任何地方。建議 8～30 張；張數少時會自動重複排滿。放一段影片，會自動擷取成一圈影格。也可以直接把圖片拖進畫面。<br><span lang="en">Your images stay on your device — nothing is uploaded.</span></p>
+        <p class="note">照片只在你的裝置上顯示，不會上傳。<span lang="en">Nothing is uploaded.</span></p>
       </section>
     </aside>
   </main>
@@ -878,6 +933,8 @@
           full.push({ src: big.toDataURL('image/jpeg', 0.8), t: v.currentTime })
         }
         frames = full
+        renderThumbs(out)
+        ;['dl-frames', 'dl-strip', 'dl-gif'].forEach((id) => { $(id).disabled = false })
         $('dock-frames').hidden = false
         images = out
         $('demo-btn').disabled = false
@@ -1008,14 +1065,15 @@
       const vid = [...files].find((f) => f.type.startsWith('video/'))
       if (vid) {
         videoFile = vid
-        $('frames').hidden = false
-        $('frames-name').textContent = vid.name.length > 22 ? vid.name.slice(0, 20) + '…' : vid.name
+        $('frames-name').textContent = '🎬 ' + (vid.name.length > 28 ? vid.name.slice(0, 26) + '…' : vid.name)
         extractFrames()
         return
       }
       const list = [...files].filter((f) => f.type.startsWith('image/')).slice(0, 40)
       if (!list.length) return
-      videoFile = null; frames = []; $('frames').hidden = true; $('dock-frames').hidden = true; $('frames-pop').hidden = true
+      videoFile = null; frames = []; $('dock-frames').hidden = true; $('frames-pop').hidden = true
+      ;['dl-frames', 'dl-strip', 'dl-gif'].forEach((id) => { $(id).disabled = true })
+      $('thumbs').classList.remove('has'); $('thumbs').innerHTML = '<p class="thumbs-empty">截圖會出現在這裡：01、02、03… 一張張攤開。<span lang="en">Your stills will appear here.</span></p>'; $('frames-name').textContent = '尚未選擇影片 No video yet'
       Promise.all(list.map((f) => new Promise((res) => {
         const url = URL.createObjectURL(f)
         const im = new Image()
@@ -1033,6 +1091,19 @@
       })
     }
     $('upload-btn').addEventListener('click', () => $('file').click())
+    $('vupload-btn').addEventListener('click', () => $('vfile').click())
+    $('vfile').addEventListener('change', (e) => loadFiles(e.target.files))
+    function renderThumbs(list) {
+      const box = $('thumbs')
+      box.textContent = ''
+      box.classList.add('has')
+      list.forEach((im, i) => {
+        const f = document.createElement('figure'); f.className = 'thumb'; f.style.animationDelay = (i * 40) + 'ms'
+        const img = new Image(); img.src = im.src; img.alt = `截圖 ${i + 1}`
+        const cap = document.createElement('figcaption'); cap.textContent = String(i + 1).padStart(2, '0')
+        f.append(img, cap); box.appendChild(f)
+      })
+    }
     $('file').addEventListener('change', (e) => loadFiles(e.target.files))
     $('demo-btn').addEventListener('click', () => { images = demoImages(); $('demo-btn').disabled = true; build() })
     $('demo-btn').disabled = true
