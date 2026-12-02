@@ -298,6 +298,18 @@
     .pop-note { margin: 2px 0 0; font-size: 11px; line-height: 1.5; color: var(--muted); }
     .stage.light .pop { background: rgba(255,255,255,.9); color: #2a2724; }
 
+    .view { display: grid; gap: 10px; min-width: 0; }
+    .tabs { display: flex; gap: 6px; }
+    .tabs button { border: 1px solid var(--line); background: transparent; color: var(--muted); border-radius: 999px; padding: 7px 14px; font-size: 13px; cursor: pointer; }
+    .tabs button[aria-selected="true"] { color: #0c1a20; background: #45BFDB; border-color: #45BFDB; }
+    .tabs button[aria-selected="true"] .en { color: rgba(12,26,32,.7); }
+    .tabs button:disabled { opacity: .4; cursor: default; }
+    .chrono { display: grid; grid-template-columns: minmax(0, 1fr) 230px; gap: 14px; align-items: start; }
+    .chrono[hidden] { display: none; }
+    .chrono canvas { width: 100%; height: auto; border-radius: 12px; background: #000; display: block; }
+    .chrono-ctrl { display: grid; gap: 4px; }
+    .chrono-ctrl .btn.exp { margin-top: 6px; }
+    @media (max-width: 760px) { .chrono { grid-template-columns: 1fr; } }
     .stage-col { display: grid; gap: 20px; min-width: 0; }
     .studio { border: 1px solid var(--line); border-radius: 22px; padding: 22px; background: var(--panel); display: grid; gap: 18px; }
     .studio-head { display: flex; align-items: flex-end; justify-content: space-between; gap: 16px; flex-wrap: wrap; }
@@ -468,8 +480,24 @@
           <div class="row"><label for="fspan">從頭擷取 <span class="en">First seconds</span></label><output id="fspan-o">10s</output><input id="fspan" type="range" min="1" max="60" value="10"></div>
           <p class="note"><span id="frames-name">尚未選擇影片 No video yet</span></p>
         </div>
+        <div class="view">
+        <div class="tabs" role="tablist" aria-label="檢視 View">
+          <button type="button" role="tab" id="tab-stills" aria-selected="true">截圖 <span class="en">Stills</span></button>
+          <button type="button" role="tab" id="tab-chrono" aria-selected="false" disabled>◎ 時間攝影 <span class="en">Chronophotograph</span></button>
+        </div>
         <div class="thumbs" id="thumbs" aria-live="polite">
           <p class="thumbs-empty">截圖會出現在這裡：01、02、03… 一張張攤開。<span lang="en">Your stills will appear here.</span></p>
+        </div>
+        <div class="chrono" id="chrono" hidden>
+          <canvas id="chrono-canvas" aria-label="時間攝影合成圖"></canvas>
+          <div class="chrono-ctrl">
+            <div class="row"><label for="c-count">疊幾張 <span class="en">Layers</span></label><output id="c-count-o"></output><input id="c-count" type="range" min="3" max="24" value="8"></div>
+            <div class="row"><label for="c-dim">背景變暗 <span class="en">Dim background</span></label><output id="c-dim-o">40%</output><input id="c-dim" type="range" min="0" max="85" value="40"></div>
+            <div class="toggle"><span>殘影漸淡 <span class="en">Fading trail</span></span><span class="switch"><input type="checkbox" id="c-trail" checked aria-label="殘影漸淡"><span></span></span></div>
+            <button class="btn exp" id="dl-chrono" type="button"><b>⬇ 時間攝影</b><span class="en">Chronophotograph · JPG</span><small>≈ 0.3 MB</small></button>
+            <p class="note">像邁布里奇（Muybridge）與馬雷（Marey）的動作研究：把一段時間疊進同一張畫面。<span lang="en">After Muybridge and Marey: a whole movement in one picture.</span></p>
+          </div>
+        </div>
         </div>
       </div>
       <div class="exports">
@@ -934,6 +962,8 @@
         }
         frames = full
         renderThumbs(out)
+        $('tab-chrono').disabled = false
+        if (!$('chrono').hidden) drawChrono()
         ;['dl-frames', 'dl-strip', 'dl-gif'].forEach((id) => { $(id).disabled = false })
         $('dock-frames').hidden = false
         images = out
@@ -1073,6 +1103,7 @@
       if (!list.length) return
       videoFile = null; frames = []; $('dock-frames').hidden = true; $('frames-pop').hidden = true
       ;['dl-frames', 'dl-strip', 'dl-gif'].forEach((id) => { $(id).disabled = true })
+      $('tab-chrono').disabled = true; setTab('stills');
       $('thumbs').classList.remove('has'); $('thumbs').innerHTML = '<p class="thumbs-empty">截圖會出現在這裡：01、02、03… 一張張攤開。<span lang="en">Your stills will appear here.</span></p>'; $('frames-name').textContent = '尚未選擇影片 No video yet'
       Promise.all(list.map((f) => new Promise((res) => {
         const url = URL.createObjectURL(f)
@@ -1093,6 +1124,80 @@
     $('upload-btn').addEventListener('click', () => $('file').click())
     $('vupload-btn').addEventListener('click', () => $('vfile').click())
     $('vfile').addEventListener('change', (e) => loadFiles(e.target.files))
+    // ---------- chronophotograph: many moments in one picture ----------
+    let chronoTimer = 0
+    function setTab(which) {
+      const chrono = which === 'chrono'
+      $('tab-stills').setAttribute('aria-selected', String(!chrono))
+      $('tab-chrono').setAttribute('aria-selected', String(chrono))
+      $('thumbs').hidden = chrono
+      $('chrono').hidden = !chrono
+      if (chrono) drawChrono()
+    }
+    $('tab-stills').addEventListener('click', () => setTab('stills'))
+    $('tab-chrono').addEventListener('click', () => setTab('chrono'))
+    async function drawChrono() {
+      if (!frames.length) return
+      const n = frames.length
+      const cnt = Math.min(n, Number($('c-count').value))
+      $('c-count').max = n
+      $('c-count-o').textContent = cnt + ' 張'
+      $('c-dim-o').textContent = $('c-dim').value + '%'
+      const pick = Array.from({ length: cnt }, (_, i) => Math.round(i * (n - 1) / Math.max(1, cnt - 1)))
+      const imgs = await loadImgs()
+      const W = Math.min(960, imgs[0].width), H = Math.round(W * imgs[0].height / imgs[0].width)
+      const tmp = document.createElement('canvas'); tmp.width = W; tmp.height = H
+      const tg = tmp.getContext('2d', { willReadFrequently: true })
+      const all = imgs.map((im) => { tg.drawImage(im, 0, 0, W, H); return tg.getImageData(0, 0, W, H).data })
+      const px = W * H
+      // background = per-pixel median over every still, so anything that moves drops out
+      const bg = new Uint8ClampedArray(px * 4)
+      const buf = new Uint8Array(n)
+      for (let p = 0; p < px; p++) {
+        const o = p * 4
+        for (let ch = 0; ch < 3; ch++) {
+          for (let k = 0; k < n; k++) buf[k] = all[k][o + ch]
+          buf.sort()
+          bg[o + ch] = buf[n >> 1]
+        }
+        bg[o + 3] = 255
+      }
+      const dim = 1 - Number($('c-dim').value) / 100
+      const out = new Float32Array(px * 3)
+      for (let p = 0; p < px; p++) { out[p * 3] = bg[p * 4] * dim; out[p * 3 + 1] = bg[p * 4 + 1] * dim; out[p * 3 + 2] = bg[p * 4 + 2] * dim }
+      const trail = $('c-trail').checked
+      pick.forEach((fi, j) => {
+        const f = all[fi]
+        const a = trail ? 0.3 + 0.7 * (cnt > 1 ? j / (cnt - 1) : 1) : 0.9
+        for (let p = 0; p < px; p++) {
+          const o = p * 4
+          const d = Math.abs(f[o] - bg[o]) + Math.abs(f[o + 1] - bg[o + 1]) + Math.abs(f[o + 2] - bg[o + 2])
+          const m = Math.min(1, Math.max(0, (d - 36) / 70)) * a
+          if (m <= 0) continue
+          out[p * 3] += (f[o] - out[p * 3]) * m
+          out[p * 3 + 1] += (f[o + 1] - out[p * 3 + 1]) * m
+          out[p * 3 + 2] += (f[o + 2] - out[p * 3 + 2]) * m
+        }
+      })
+      const c = $('chrono-canvas'); c.width = W; c.height = H
+      const g = c.getContext('2d')
+      const img = g.createImageData(W, H)
+      for (let p = 0; p < px; p++) { img.data[p * 4] = out[p * 3]; img.data[p * 4 + 1] = out[p * 3 + 1]; img.data[p * 4 + 2] = out[p * 3 + 2]; img.data[p * 4 + 3] = 255 }
+      g.putImageData(img, 0, 0)
+    }
+    const redrawChrono = () => { clearTimeout(chronoTimer); chronoTimer = setTimeout(drawChrono, 120) }
+    ;['c-count', 'c-dim'].forEach((id) => $(id).addEventListener('input', redrawChrono))
+    $('c-trail').addEventListener('change', drawChrono)
+    $('dl-chrono').addEventListener('click', async () => {
+      try {
+        if (!/ipadart\.net$/.test(location.hostname) && location.protocol !== 'file:' && location.hostname !== 'localhost') throw new Error('preview')
+        const blob = await new Promise((res) => $('chrono-canvas').toBlob(res, 'image/jpeg', 0.86))
+        const file = new File([blob], `${baseName()}-chronophotograph.jpg`, { type: 'image/jpeg' })
+        const r = await shareOrSave([file], `${baseName()}-chronophotograph`)
+        note(r === 'cancelled' ? '已取消。' : `完成：時間攝影合成圖 ${lastSize}。Done.`)
+      } catch (e) { note(e && e.message === 'preview' ? '預覽視窗不能下載。請到 lab.ipadart.net/depth-array 使用這個功能。' : '無法存檔，請再試一次。') }
+    })
+
     function renderThumbs(list) {
       const box = $('thumbs')
       box.textContent = ''
