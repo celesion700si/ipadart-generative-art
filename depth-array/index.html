@@ -388,6 +388,7 @@
         <p class="pop-title">🎞 影格 FRAMES <span class="en" id="pop-count"></span></p>
         <button class="btn" type="button" id="pop-frames">⬇ 下載影格 <span class="en">Frames</span></button>
         <button class="btn" type="button" id="pop-sheet">▦ 接觸印樣 <span class="en">Contact sheet</span></button>
+        <button class="btn" type="button" id="pop-pdf">📄 PDF 學習單 <span class="en">for Goodnotes</span></button>
         <button class="btn" type="button" id="pop-gif">▶ GIF 動圖 <span class="en">Animated GIF</span></button>
         <div class="gif-speed"><span>速度 <span class="en">Speed</span></span><input type="range" id="gif-fps" min="2" max="24" value="8" aria-label="GIF 每秒張數 frames per second"><output id="gif-fps-o">8 fps</output></div>
         <p class="pop-note" id="pop-note">每張影格可存成編號照片、接觸印樣或 GIF；在 iPad 上可直接存進「照片」。</p>
@@ -455,6 +456,7 @@
           <div class="btns" style="margin-top:12px">
             <button class="btn" id="dl-frames" type="button">下載影格 <span class="en">Frames</span></button>
             <button class="btn" id="dl-sheet" type="button">接觸印樣 <span class="en">Contact sheet</span></button>
+            <button class="btn" id="dl-pdf" type="button">PDF 學習單 <span class="en">Goodnotes</span></button>
             <button class="btn primary" id="dl-gif" type="button">GIF 動圖 <span class="en">Animated GIF</span></button>
           </div>
           <p class="note" id="dl-note">影格會存成編號照片（frame-01.jpg…）。在 iPad 上可以直接「儲存影像」到照片。</p>
@@ -754,6 +756,7 @@
     $('pop-frames').addEventListener('click', () => $('dl-frames').click())
     $('pop-sheet').addEventListener('click', () => $('dl-sheet').click())
     $('pop-gif').addEventListener('click', () => $('dl-gif').click())
+    $('pop-pdf').addEventListener('click', () => $('dl-pdf').click())
     $('gif-fps').addEventListener('input', () => { $('gif-fps-o').textContent = $('gif-fps').value + ' fps' })
     document.addEventListener('pointerdown', (e) => {
       const pop = $('frames-pop')
@@ -932,11 +935,9 @@
         note(r === 'cancelled' ? '已取消。' : `完成：${files.length} 張影格。Done.`)
       } catch (e) { note(e && e.message === 'preview' ? '預覽視窗不能下載。請到 lab.ipadart.net/depth-array 使用這個功能。' : '這個瀏覽器無法下載，請改用 Safari 或 Chrome 開啟作品網址。') }
     })
-    $('dl-sheet').addEventListener('click', async () => {
-      if (!frames.length) return
-      note('排版中… Laying out')
-      try {
-        const imgs = await Promise.all(frames.map((f) => new Promise((res) => { const im = new Image(); im.onload = () => res(im); im.src = f.src })))
+    const loadImgs = () => Promise.all(frames.map((f) => new Promise((res) => { const im = new Image(); im.onload = () => res(im); im.src = f.src })))
+    async function buildSheet() {
+        const imgs = await loadImgs()
         const n = imgs.length, cols = n <= 9 ? 3 : n <= 16 ? 4 : 6, rows = Math.ceil(n / cols)
         const cw = 480, ch = Math.round(cw * imgs[0].height / imgs[0].width), gap = 16, padX = 48, top = 120, foot = 70
         const c = document.createElement('canvas')
@@ -956,11 +957,68 @@
         })
         g.fillStyle = '#b3ab9f'; g.font = '18px -apple-system, sans-serif'
         g.fillText('Depth Array · lab.ipadart.net', padX, c.height - 28)
+        return c
+    }
+    $('dl-sheet').addEventListener('click', async () => {
+      if (!frames.length) return
+      note('排版中… Laying out')
+      try {
+        const c = await buildSheet()
         const blob = await new Promise((res) => c.toBlob(res, 'image/jpeg', 0.9))
         const file = new File([blob], `${baseName()}-contact-sheet.jpg`, { type: 'image/jpeg' })
         const r = await shareOrSave([file], `${baseName()}-contact-sheet`)
         note(r === 'cancelled' ? '已取消。' : '完成：接觸印樣已存好。Done.')
       } catch (e) { note(e && e.message === 'preview' ? '預覽視窗不能下載。請到 lab.ipadart.net/depth-array 使用這個功能。' : '無法產生接觸印樣，請再試一次。') }
+    })
+
+    // ---------- PDF worksheet (imports into Goodnotes as a notebook) ----------
+    $('dl-pdf').addEventListener('click', async () => {
+      if (!frames.length) return
+      note('製作 PDF 中… Building PDF')
+      try {
+        if (!/ipadart\.net$/.test(location.hostname) && location.protocol !== 'file:' && location.hostname !== 'localhost') throw new Error('preview')
+        if (!window.jspdf) await loadScript('https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js')
+        const { jsPDF } = window.jspdf
+        // A4 landscape in points; the text is drawn into images so Chinese needs no embedded font.
+        const W = 842, H = 595, M = 36
+        const doc = new jsPDF({ orientation: 'landscape', unit: 'pt', format: 'a4' })
+        const textImg = (lines, w, h) => {
+          const c = document.createElement('canvas'); c.width = w * 2; c.height = h * 2
+          const g = c.getContext('2d'); g.scale(2, 2); g.textBaseline = 'top'
+          lines.forEach(([t, font, color, y]) => { g.font = font; g.fillStyle = color; g.fillText(t, 0, y) })
+          return c.toDataURL('image/png')
+        }
+        const shrink = (im, max, q) => {
+          const k = Math.min(1, max / Math.max(im.width, im.height)), c = document.createElement('canvas')
+          c.width = Math.round(im.width * k); c.height = Math.round(im.height * k)
+          c.getContext('2d').drawImage(im, 0, 0, c.width, c.height)
+          return c.toDataURL('image/jpeg', q)
+        }
+        const title = videoFile ? videoFile.name.replace(/\.[^.]+$/, '') : 'Depth Array'
+        // page 1: overview
+        const sheet = await buildSheet()
+        const sr = Math.min((W - 2 * M) / sheet.width, (H - 2 * M) / sheet.height)
+        doc.addImage(shrink(sheet, 2000, 0.82), 'JPEG', (W - sheet.width * sr) / 2, (H - sheet.height * sr) / 2, sheet.width * sr, sheet.height * sr)
+        // one page per frame, image left, writing space right
+        const imgs = await loadImgs()
+        imgs.forEach((im, i) => {
+          doc.addPage()
+          const iw = (W - 3 * M) * 0.64, ih = Math.min(H - 2 * M - 40, iw * im.height / im.width)
+          const iwFit = ih * im.width / im.height
+          doc.addImage(shrink(im, 1200, 0.82), 'JPEG', M, M + 40, iwFit, ih, undefined, 'FAST')
+          doc.addImage(textImg([
+            [`${title}`, '600 18px -apple-system, "PingFang TC", sans-serif', '#1b1814', 0],
+            [`第 ${i + 1} / ${imgs.length} 格 · ${frames[i].t.toFixed(2)} 秒 · Frame ${i + 1}`, '13px -apple-system, "PingFang TC", sans-serif', '#8a8378', 24],
+          ], W - 2 * M, 40), 'PNG', M, M - 6, W - 2 * M, 40, undefined, 'FAST')
+          const nx = M + iwFit + M, nw = W - nx - M
+          doc.addImage(textImg([['觀察筆記 Notes', '600 13px -apple-system, "PingFang TC", sans-serif', '#b06a2c', 0]], nw, 20), 'PNG', nx, M + 40, nw, 20, undefined, 'FAST')
+          doc.setDrawColor(215, 210, 200); doc.setLineWidth(0.6)
+          for (let y = M + 80; y < M + 40 + ih; y += 28) doc.line(nx, y, nx + nw, y)
+        })
+        const file = new File([doc.output('blob')], `${baseName()}-worksheet.pdf`, { type: 'application/pdf' })
+        const r = await shareOrSave([file], `${baseName()}-worksheet`)
+        note(r === 'cancelled' ? '已取消。' : `完成：${imgs.length + 1} 頁 PDF。在 iPad 上選「Goodnotes」就能直接匯入。Done.`)
+      } catch (e) { note(e && e.message === 'preview' ? '預覽視窗不能下載。請到 lab.ipadart.net/depth-array 使用這個功能。' : '無法製作 PDF，請再試一次。') }
     })
 
     // ---------- animated GIF ----------
