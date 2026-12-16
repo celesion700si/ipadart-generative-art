@@ -23,6 +23,13 @@
       "label_zh": "互動工具",
       "lead_en": "Look, touch, linger.",
       "lead_zh": "觀看、觸碰、停留。"
+    },
+    {
+      "id": "aitool",
+      "label": "APPLE AI",
+      "label_zh": "裝置端 AI 課堂工具",
+      "lead_en": "Keep the movement, not the identity.",
+      "lead_zh": "留下完整的動作，不留下是誰。"
     }
   ],
   "works": [
@@ -153,6 +160,23 @@
       "desc_en": "Circles, squares and triangles pull, bounce and return to a shared rhythm. Bring a fingertip or cursor near and they answer.",
       "desc_zh": "圓、方與三角形彼此牽引、彈開、回到流動的節奏。以指尖或游標靠近，讓形狀回應你的存在。",
       "cta": "ENTER THE MOTION"
+    },
+    {
+      "id": "face-mask",
+      "type": "aitool",
+      "number": "10",
+      "year": 2026,
+      "ipad": true,
+      "wide": true,
+      "title": "Face Privacy Mask",
+      "title_zh": "人臉隱私遮罩",
+      "kind": "ON-DEVICE AI · APPLE AI 01",
+      "desc_en": "Detect every face in a classroom photo and cover the eyes with blur, a bar or mosaic, right on your iPad or Mac. Nothing is uploaded.",
+      "desc_zh": "自動偵測照片裡的每一張臉，用模糊、眼罩條或馬賽克遮住雙眼；全程在 iPad、Mac 上完成，照片不上傳。",
+      "cta": "OPEN THE TOOL",
+      "lesson": null,
+      "lesson_en": null,
+      "lesson_url": null
     }
   ]
 }

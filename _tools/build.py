@@ -17,14 +17,14 @@ PERSON = {"@type": "Person", "@id": SITE["home"] + "#person", "name": SITE["auth
 
 
 def work_ld(w):
-    kind = "WebApplication" if w["type"] == "tool" else "VisualArtwork"
+    kind = "WebApplication" if w["type"] in ("tool", "aitool") else "VisualArtwork"
     ld = {"@context": "https://schema.org", "@type": kind, "name": w["title"],
           "alternateName": w["title_zh"], "url": f"{BASE}{w['id']}/",
           "description": w["desc_en"], "inLanguage": ["en", "zh-Hant"],
           "image": f"{BASE}og/{w['id']}.jpg", "dateCreated": str(w["year"]),
           "creator": PERSON, "isPartOf": {"@type": "WebSite", "name": SITE["name"], "url": BASE}}
     if kind == "WebApplication":
-        ld.update({"applicationCategory": "DesignApplication", "operatingSystem": "Any (web browser)",
+        ld.update({"applicationCategory": "EducationalApplication" if w["type"] == "aitool" else "DesignApplication", "operatingSystem": "Any (web browser)",
                    "offers": {"@type": "Offer", "price": "0", "priceCurrency": "USD"}})
     else:
         ld["artform"] = "Interactive generative art"

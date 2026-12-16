@@ -61,11 +61,17 @@ footer{display:flex;justify-content:space-between;gap:16px;margin-top:70px;paddi
 .w-geometry-in-motion{background:#efede3;color:#243b37}.w-geometry-in-motion:before{background:radial-gradient(circle at 22% 30%,transparent 0 28px,#315d53 29px 31px,transparent 32px),radial-gradient(circle at 73% 38%,#d99074 0 40px,transparent 41px),conic-gradient(from 24deg at 86% 52%,transparent 0 30deg,#9caf90 31deg 60deg,transparent 61deg 360deg),linear-gradient(135deg,#f7f3e8,#e7e7d9);opacity:.8}.w-geometry-in-motion .number,.w-geometry-in-motion .enter{color:#a45242}.w-geometry-in-motion .meta,.w-geometry-in-motion h2 .zh{color:#34534d}.w-geometry-in-motion p{color:#2f4a45}.w-geometry-in-motion p.zh{color:#4d655f}
 
 @media(max-width:760px){main{width:min(100% - 28px,1180px)}nav{letter-spacing:.12em}.jump{gap:14px}.grid{grid-template-columns:1fr}.work{min-height:400px}.meta{padding-top:130px}.group-head{display:block}.group-head p{margin-top:10px}footer{display:block;line-height:2}}
+.w-face-mask{background:#0b0e13;--fx:74%;--fy:50%;--rw:118px;--rh:150px}
+.w-face-mask:before{opacity:.9;background:radial-gradient(var(--rw) var(--rh) at var(--fx) var(--fy),transparent 0 calc(100% - 3px),#d6a74c99 calc(100% - 2px) 100%,transparent calc(100% + 1px)),radial-gradient(calc(var(--rw) * 1.45) calc(var(--rh) * 1.3) at var(--fx) var(--fy),transparent 0 calc(100% - 2px),#ffffff17 calc(100% - 1px) 100%,transparent calc(100% + 1px)),radial-gradient(calc(var(--rw) * .22) calc(var(--rw) * .06) at var(--fx) calc(var(--fy) + var(--rh) * .48),#d6a74c66 0 70%,transparent 100%)}
+.w-face-mask:after{content:"";position:absolute;left:calc(var(--fx) - var(--rw) * 1.15);width:calc(var(--rw) * 2.3);top:calc(var(--fy) - var(--rh) * .16 - 22px);height:44px;border-radius:22px;background:linear-gradient(90deg,#45bfdb55,#d6a74ccc,#45bfdb55);filter:blur(10px);opacity:.95;transition:.45s ease}
+.w-face-mask:hover:after{filter:blur(14px);opacity:1}
+.w-face-mask .number,.w-face-mask .enter{color:#d6a74c}
+@media(max-width:760px){.w-face-mask{--fx:50%;--fy:130px;--rw:66px;--rh:84px}.w-face-mask .meta{padding-top:200px}.w-face-mask:after{height:30px;top:calc(var(--fy) - var(--rh) * .16 - 15px)}}
 </style>
 </head>
 <body>
 <main>
-<nav><a class="brand" href="https://www.ipadart.net/" aria-label="iPadART home">iPad<i>ART</i></a><span class="jump"><a href="#tools">CREATIVE</a><a href="#artworks">INTERACTIVE</a></span><a href="https://www.ipadart.net/">ipadart.net ↗</a></nav>
+<nav><a class="brand" href="https://www.ipadart.net/" aria-label="iPadART home">iPad<i>ART</i></a><span class="jump"><a href="#tools">CREATIVE</a><a href="#artworks">INTERACTIVE</a><a href="#aitools">APPLE AI</a></span><a href="https://www.ipadart.net/">ipadart.net ↗</a></nav>
 <header><p class="eyebrow">YIN-PING LIN · INTERACTIVE LAB</p><h1>Where pixels learn to <i>breathe.</i></h1><div class="intro"><span lang="en">From chiaroscuro in painting to flow fields in code. This lab keeps my creative tools and interactive tools, and how each one came to be.</span><span class="zh" lang="zh-Hant">從繪畫的明暗，到演算法的流場。這裡收著我做的創作工具與互動工具，也保存每一次創作如何發生。</span></div></header>
 {{SECTIONS}}
 <footer><span>© 2026 YIN-PING LIN · <a href="https://www.ipadart.net/">IPADART.NET</a></span><span>VISUAL ARTS · APPLE TECHNOLOGY · ARTFUL LEARNING</span></footer>
