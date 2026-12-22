@@ -1,13 +1,60 @@
 <!doctype html><html lang="zh-Hant"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>花的動態詩學 · Clap Resonance</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Serif+TC:wght@400;500&family=Inter+Tight:ital,wght@0,300;0,400;1,300&family=IBM+Plex+Mono:wght@400&display=swap">
 <style>
 body{margin:0;overflow:hidden;background:#102c30;color:#fff1cf;font:14px system-ui}canvas{width:100vw;height:100vh;display:block;touch-action:none}
-aside{position:fixed;bottom:max(16px,env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);text-align:center;width:max-content;max-width:98vw}
+aside{position:fixed;z-index:3;bottom:max(16px,env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);text-align:center;width:max-content;max-width:98vw}
 nav{display:flex;gap:6px;justify-content:center;flex-wrap:wrap}
 button,output{border-radius:26px;background:#0c2328db;color:inherit;font:inherit;border:1px solid #ffe2ac66}
 button{padding:0 16px;min-height:46px;cursor:pointer}button[aria-pressed=true]{background:#f4dfb8;color:#132e2d}
 output{display:inline-block;font-size:12px;margin-top:5px;padding:5px 12px;border:none}output:empty{display:none}
 @media(max-width:375px){button{font-size:12px;padding:0 10px}}
+
+/* 題記：杜勒致敬。只加在畫面上層，不動作品本身。 */
+#veil{position:fixed;z-index:1;inset:auto 0 0 0;height:46vh;pointer-events:none;opacity:0;
+ background:linear-gradient(to top,#071a21e6 0%,#071a21a8 38%,#071a2100 100%);transition:opacity 1.6s ease}
+#epigraph{position:fixed;z-index:2;left:50%;transform:translate(-50%,10px);
+ bottom:calc(max(16px,env(safe-area-inset-bottom)) + 92px);
+ width:min(88vw,620px);text-align:center;pointer-events:none;opacity:0;
+ transition:opacity 1.6s ease,transform 2.2s cubic-bezier(.2,.7,.2,1)}
+#epigraph p{margin:0}
+#epigraph .mark{font:400 11px/1 "IBM Plex Mono",ui-monospace,monospace;letter-spacing:.16em;color:#efdfb2d9;margin-bottom:14px}
+#epigraph .zh{font:400 clamp(15px,2.1vw,19px)/1.85 "Noto Serif TC","Songti TC",serif;letter-spacing:.06em;color:#fff1cf;text-wrap:balance}
+#epigraph .en{font:italic 300 clamp(13px,1.6vw,15px)/1.6 "Inter Tight","Helvetica Neue",sans-serif;color:#f4e6c2c7;margin-top:10px;text-wrap:balance}
+body.show #veil{opacity:1}
+body.show #epigraph{opacity:1;transform:translate(-50%,0)}
+
+#about{position:fixed;z-index:3;top:max(14px,env(safe-area-inset-top));right:max(14px,env(safe-area-inset-right));
+ width:44px;height:44px;min-height:0;padding:0;display:grid;place-items:center;border:none;background:none;opacity:.62;transition:opacity .3s}
+#about span{width:26px;height:26px;border-radius:50%;border:1px solid #ffe2ac80;background:#0c232899;
+ font:italic 400 14px/24px Georgia,"Noto Serif TC",serif;color:#fff1cf;text-align:center}
+#about:hover,#about:focus-visible,#about[aria-expanded=true]{opacity:1}
+#about:focus-visible{outline:2px solid #f4dfb8;outline-offset:2px;border-radius:50%}
+@media(max-width:600px){#epigraph{bottom:calc(max(16px,env(safe-area-inset-bottom)) + 86px)}#epigraph .mark{margin-bottom:10px}}
+@media(orientation:landscape) and (min-height:501px) and (max-height:960px){#epigraph{bottom:calc(max(16px,env(safe-area-inset-bottom)) + 74px)}#epigraph .mark{margin-bottom:8px}#epigraph .zh{line-height:1.7}#epigraph .en{margin-top:6px}}
+@media(max-height:500px){#epigraph{bottom:calc(max(12px,env(safe-area-inset-bottom)) + 68px)}#epigraph .zh{line-height:1.6}#epigraph .en{margin-top:4px}#epigraph .mark{display:none}}
+@media(prefers-reduced-motion:reduce){#epigraph,body.show #epigraph{transform:translate(-50%,0);transition:opacity .8s}#veil{transition:opacity .8s}}
 </style>
 <canvas aria-label="花的動態詩學 / Flora in Motion"></canvas>
 <aside><nav><button id="pause" aria-label="暫停 / Pause">Ⅱ</button><button id="mic" aria-pressed="false">啟用麥克風 / Start Microphone</button></nav><output></output></aside>
-<script src="resonance.js"></script><script src="sound.js"></script><script src="garden.js"></script></html>
+<div id="veil" aria-hidden="true"></div>
+<section id="epigraph" aria-label="題記 / Epigraph">
+ <p class="mark">HOMAGE · ALBRECHT DÜRER</p>
+ <p class="zh">向 Albrecht Dürer 對自然的凝視致敬：從他的版畫與水彩出發，讓叢花在向量線條裡生長、離散又聚合。</p>
+ <p class="en" lang="en">An homage to Albrecht Dürer's gaze upon nature — from his engravings and watercolours, a cluster of flowers grows, scatters and gathers again in vector lines.</p>
+</section>
+<button id="about" aria-controls="epigraph" aria-expanded="false" aria-label="題記 / About this work"><span aria-hidden="true">i</span></button>
+<script src="resonance.js"></script><script src="sound.js"></script><script src="garden.js"></script>
+<script>
+{
+ // 題記：開場 1.2 秒淡入，停留約 7 秒，在花瓣開始離散（約 10 秒）前隱去。
+ const body=document.body,about=document.querySelector('#about')
+ let timer=0
+ function show(ms){body.classList.add('show');about.setAttribute('aria-expanded','true');clearTimeout(timer);timer=setTimeout(hide,ms)}
+ function hide(){body.classList.remove('show');about.setAttribute('aria-expanded','false');clearTimeout(timer)}
+ setTimeout(()=>show(7400),1200)
+ about.onclick=e=>{e.stopPropagation();body.classList.contains('show')?hide():show(9000)}
+ addEventListener('keydown',e=>{if(e.key==='Escape')hide()})
+}
+</script>
+</html>
