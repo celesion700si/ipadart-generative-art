@@ -36,7 +36,7 @@ body.show #epigraph{opacity:1;transform:translate(-50%,0)}
 @media(prefers-reduced-motion:reduce){#epigraph,body.show #epigraph{transform:translate(-50%,0);transition:opacity .8s}#veil{transition:opacity .8s}}
 </style>
 <canvas aria-label="花的動態詩學 / Flora in Motion"></canvas>
-<aside><nav><button id="pause" aria-label="暫停 / Pause">Ⅱ</button><button id="mic" aria-pressed="false">啟用麥克風 / Start Microphone</button></nav><output></output></aside>
+<aside><nav><button id="pause" aria-label="暫停 / Pause">Ⅱ</button><button id="music" aria-pressed="false">♪ 聆聽音樂 / Play music</button><button id="mic" aria-pressed="false">啟用麥克風 / Start Microphone</button></nav><output></output></aside>
 <div id="veil" aria-hidden="true"></div>
 <section id="epigraph" aria-label="題記 / Epigraph">
  <p class="mark">HOMAGE · ALBRECHT DÜRER</p>
@@ -44,7 +44,7 @@ body.show #epigraph{opacity:1;transform:translate(-50%,0)}
  <p class="en" lang="en">An homage to Albrecht Dürer's gaze upon nature — from his engravings and watercolours, a cluster of flowers grows, scatters and gathers again in vector lines.</p>
 </section>
 <button id="about" aria-controls="epigraph" aria-expanded="false" aria-label="題記 / About this work"><span aria-hidden="true">i</span></button>
-<script src="resonance.js"></script><script src="sound.js"></script><script src="garden.js"></script>
+<script src="ear.js"></script><script src="music.js"></script><script src="sound.js"></script><script src="garden.js"></script>
 <script>
 {
  // 題記：開場 1.2 秒淡入，停留約 7 秒，在花瓣開始離散（約 10 秒）前隱去。
