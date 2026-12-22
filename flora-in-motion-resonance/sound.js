@@ -25,7 +25,8 @@ const lab=(()=>{
   session(micOn?'play-and-record':'playback')
   const unlock=ctx.createBufferSource();unlock.buffer=ctx.createBuffer(1,1,ctx.sampleRate);unlock.connect(ctx.destination);unlock.start()
   if(!running)toggle()
-  await ctx.resume()
+  // 有些瀏覽器的 resume 會遲遲不回應；最多等 0.8 秒就照樣開始排程。
+  await Promise.race([ctx.resume(),new Promise(r=>setTimeout(r,800))])
   if(!started){
    started=true
    lastClock=clock;U=clock;anchorU=U;anchorCtx=ctx.currentTime+.05;done=U
