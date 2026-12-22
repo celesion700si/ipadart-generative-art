@@ -1,0 +1,13 @@
+<!doctype html><html lang="zh-Hant"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>花的動態詩學 · Clap Resonance</title>
+<style>
+body{margin:0;overflow:hidden;background:#102c30;color:#fff1cf;font:14px system-ui}canvas{width:100vw;height:100vh;display:block;touch-action:none}
+aside{position:fixed;bottom:max(16px,env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);text-align:center;width:max-content;max-width:98vw}
+nav{display:flex;gap:6px;justify-content:center;flex-wrap:wrap}
+button,output{border-radius:26px;background:#0c2328db;color:inherit;font:inherit;border:1px solid #ffe2ac66}
+button{padding:0 16px;min-height:46px;cursor:pointer}button[aria-pressed=true]{background:#f4dfb8;color:#132e2d}
+output{display:inline-block;font-size:12px;margin-top:5px;padding:5px 12px;border:none}output:empty{display:none}
+@media(max-width:375px){button{font-size:12px;padding:0 10px}}
+</style>
+<canvas aria-label="花的動態詩學 / Flora in Motion"></canvas>
+<aside><nav><button id="pause" aria-label="暫停 / Pause">Ⅱ</button><button id="mic" aria-pressed="false">啟用麥克風 / Start Microphone</button></nav><output></output></aside>
+<script src="resonance.js"></script><script src="sound.js"></script><script src="garden.js"></script></html>
