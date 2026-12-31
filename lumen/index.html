@@ -414,7 +414,7 @@ function build(){
     ['bud',.55,.12,30,70],['bud',.06,.35,26,58],['bud',.66,.47,24,52],['five',.56,.8,56,.85]
   ]:[
     ['front',.36,.5,300],['cup',.7,.27,250],['rose',.72,.62,130],['cup',.2,.78,190],['front',.78,.86,170],
-    ['five',.68,.44,86],['five',.88,.52,70,.8],['five',.2,.27,64],['five',.5,.72,62,.85],['rose',.25,.12,84],
+    ['five',.68,.44,86],['five',.88,.52,70,.8],['five',.2,.27,64],['five',.5,.72,62,.85],['rose',.36,.2,72],
     ['bud',.12,.42,30,72],['bud',.58,.1,26,60],['bud',.92,.72,26,56],['five',.9,.15,56,.75]
   ];
   // front leaves between stems
@@ -441,7 +441,7 @@ function build(){
 /* ---------- liquid-glass lens: hold and drag to magnify the engraving under your finger ---------- */
 Lens=(()=>{
   let g=null,mag,clipC,rim,x=0,y=0,tx=0,ty=0,r=0,rv=0,tr=0,on=false,downAt=0,sx=0,sy=0,held=false,pid=null;
-  const Z=1.9,LR=.32,LOFF=.27;
+  const Z=1.6,LR=.22,LOFF=.19;
   function build(){
     const defs=el('defs',{},svg);
     const cp=el('clipPath',{id:'lensClip'},defs);clipC=el('circle',{r:0},cp);
@@ -479,7 +479,7 @@ Lens=(()=>{
     if(!on)tr=0;
     const k=1-Math.exp(-dt*(on?14:5));x+=(tx-x)*k;y+=(ty-y)*k;
     // pops in on a springy overshoot, melts away smoothly
-    if(on){const d=Math.min(dt,.033);rv+=((tr-r)*260-rv*15)*d;r+=rv*d;}else{rv=0;r+=(tr-r)*(1-Math.exp(-dt*4.5));}
+    if(on){const d=Math.min(dt,.033);rv+=((tr-r)*220-rv*26)*d;r+=rv*d;}else{rv=0;r+=(tr-r)*(1-Math.exp(-dt*4.5));}
     if(r<1&&!on){if(g.getAttribute('display')!=='none'){g.setAttribute('opacity',0);g.setAttribute('display','none');}return;}
     if(g.getAttribute('display')==='none')g.removeAttribute('display');
     g.setAttribute('opacity',Math.min(1,r/(Math.min(VW,VH)*.12)).toFixed(3));
