@@ -892,7 +892,7 @@ svg.addEventListener('pointerdown',e=>{
 // ?nomic: finger only, the microphone is never asked for (used by the New Year card)
 const NOMIC=/[?&]nomic\b/.test(location.search);
 if(NOMIC){const b=document.getElementById('mic');if(b&&b.remove)b.remove();const h=document.querySelector&&document.querySelector('.hint');if(h)h.textContent='Tap a flower to bloom · Hold to look closer';}
-function unlockAll(){askGyro();Music.start();Music.unlock();if(!NOMIC)Voice.ask();}
+function unlockAll(){if(!NOMIC)askGyro();Music.start();Music.unlock();if(!NOMIC)Voice.ask();} // ?nomic asks for no device permission at all
 svg.addEventListener('pointerup',e=>{Lens.up(e);if(e.pointerId===svg._heroPid){Hero.setHold(false);svg._heroPid=null;}if(e.pointerType!=='mouse')unlockAll();});
 svg.addEventListener('pointercancel',e=>{Lens.up(e);Hero.setHold(false);});
 svg.addEventListener('pointerleave',e=>Lens.up(e));
