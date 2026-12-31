@@ -109,7 +109,7 @@ function sphere(g,r){
 function mkPetalAnim(){return{a1:R(1.2,3.2),w1:R(.35,.9),p1:R(0,6.28),s1:R(.015,.04),w2:R(.25,.7),p2:R(0,6.28),s2:R(.01,.03),w3:R(.3,.8),p3:R(0,6.28),dl:R(0,.35)};}
 function newHead(kind,r){
   const g=el('g',{},gHead),inner=el('g',{},g);
-  const h={kind,g,inner,r,petals:[],stamens:null,lines:[],bl:0,bt:-99,vs:0,vt:0,vlag:R(.15,2.4),vk:R(.45,1.3),vg:R(.75,1.1)};
+  const h={kind,g,inner,r,petals:[],stamens:null,lines:[],bl:0,bt:-99,vs:0,vt:0,vlag:R(.05,1.1),vk:R(.8,1.8),vg:R(.85,1.15)};
   heads.push(h);return h;
 }
 function addPetal(h,parent,base,L,W,n,o){
@@ -236,7 +236,7 @@ function updStem(s){
   const sway=fbm(t*s.nr,s.seed)*s.sa*s.va*1.6*sideK;
   s.nod=fbm(t*s.nr*1.3,s.seed+211)*nodK*s.va;
   const a=s.ang+sway+s.wx*.32/s.stiff/Math.sqrt(s.sz);
-  const L=s.len*(1+fbm(t*s.nr*.6,s.seed+97)*s.la+(s.h.bl*.03)+s.h.vs*(.04+.15*Voice.pitch)-Math.abs(s.nod)*.035)-Math.max(0,wind.y)*s.len*.03;
+  const L=s.len*(1+fbm(t*s.nr*.6,s.seed+97)*s.la+(s.h.bl*.03)+s.h.vs*(.08+.16*Voice.pitch)-Math.abs(s.nod)*.035)-Math.max(0,wind.y)*s.len*.03;
   const bend=s.bk+fbm(t*s.nr*.8,s.seed+53)*.14*s.va+s.wx*.25/Math.sqrt(s.sz);
   const tx=s.bx+Math.sin(a)*L,ty=s.by-Math.cos(a)*L;
   const ta=a+bend;
@@ -552,13 +552,14 @@ const Voice=(()=>{
     if((fcnt++)%2)return;dt*=2;
     const r=analyse();
     last=r;
-    const voiced=r.rms>Math.max(.0035,floor*2.4)&&r.clar>.5&&r.f>70&&r.f<1000;
+    {const b=document.getElementById('mic');if(b&&b.style)b.style.boxShadow=r.rms>floor*1.5?`0 0 ${Math.min(26,4+r.rms*900).toFixed(0)}px rgba(242,196,90,${Math.min(.7,r.rms*40).toFixed(2)})`:'';}
+    const voiced=r.rms>Math.max(.0025,floor*2);
     if(!voiced)floor+=(Math.max(.002,r.rms)-floor)*.02;
     sus=voiced?sus+dt:Math.max(0,sus-dt*2.5);
-    V.chant=sus>.4; // a clap or a knock never lasts this long
-    const lvl=V.chant?Math.pow(Math.max(0,Math.min(1,(r.rms-floor*1.6)/.035)),.6):0;
-    V.amt+=(lvl-V.amt)*(1-Math.exp(-dt*(lvl>V.amt?.9:.35)));
-    if(V.chant){const p=Math.max(0,Math.min(1,Math.log(r.f/90)/Math.log(7)));V.pitch+=(p-V.pitch)*(1-Math.exp(-dt*1.2));}
+    V.chant=sus>.3; // a clap or a knock never lasts this long
+    const lvl=V.chant?Math.max(.35,Math.pow(Math.max(0,Math.min(1,(r.rms-floor*1.3)/.025)),.55)):0;
+    V.amt+=(lvl-V.amt)*(1-Math.exp(-dt*(lvl>V.amt?1.8:.35)));
+    if(V.chant&&r.clar>.5&&r.f>70&&r.f<1000){const p=Math.max(0,Math.min(1,Math.log(r.f/90)/Math.log(7)));V.pitch+=(p-V.pitch)*(1-Math.exp(-dt*1.2));}
     const b=document.getElementById('mic');if(b&&b.classList){if(V.chant)b.classList.add('hear');else b.classList.remove('hear');}
   };
   V.ask=function(){if(ctx&&ctx.state!=='running'&&ctx.resume)ctx.resume();if(asked)return;asked=true;start();};
