@@ -588,7 +588,7 @@ const Hero=(()=>{
   // one short "ha", "ho" or clap: the bud opens at once; while a flower is already open, the next one is queued and a garden flower answers
   function hit(s){
     if(!H||!H.stem)return;
-    const [mx,my]=micPoint();ripple(mx,my,'#f2c45a',700+s*500,3.2);
+    const [mx,my]=document.getElementById('mic')?micPoint():[H.stem.tipX,H.stem.tipY];ripple(mx,my,'#f2c45a',700+s*500,3.2);
     H.kick=1;
     if(state==='grow'&&!popping){popping=true;P0=P;pt=0;quiet=0;H.gr=6;return;}
     pending=true;H.fl=Math.max(H.fl||0,.8);
@@ -882,14 +882,17 @@ function askGyro(){
 svg.addEventListener('pointerdown',e=>{
   if(e.pointerType==='mouse')unlockAll();lastTouch=performance.now();
   const[x,y]=toView(e);
-  if(Hero.near(x,y)){Hero.setHold(true);svg._heroPid=e.pointerId;return;}
+  if(Hero.near(x,y)){if(NOMIC)Hero.hit(.6);Hero.setHold(true);svg._heroPid=e.pointerId;return;}
   Lens.down(e,x,y);svg._tapAt=[x,y];svg._tapT=performance.now();
   let best=null,bd=1e9;
   heads.forEach(h=>{if(!h.stem)return;const d=Math.hypot(h.stem.tipX-x,h.stem.tipY-y);if(d<h.r*1.1&&d<bd){bd=d;best=h;}});
   if(best)bloom(best);else petalShower(x,y);
 });
 // iOS only lets a page start sound, the microphone and motion sensors from a finished tap (pointerup/touchend), not from pointerdown
-function unlockAll(){askGyro();Music.start();Music.unlock();Voice.ask();}
+// ?nomic: finger only, the microphone is never asked for (used by the New Year card)
+const NOMIC=/[?&]nomic\b/.test(location.search);
+if(NOMIC){const b=document.getElementById('mic');if(b&&b.remove)b.remove();const h=document.querySelector&&document.querySelector('.hint');if(h)h.textContent='Tap a flower to bloom · Hold to look closer';}
+function unlockAll(){askGyro();Music.start();Music.unlock();if(!NOMIC)Voice.ask();}
 svg.addEventListener('pointerup',e=>{Lens.up(e);if(e.pointerId===svg._heroPid){Hero.setHold(false);svg._heroPid=null;}if(e.pointerType!=='mouse')unlockAll();});
 svg.addEventListener('pointercancel',e=>{Lens.up(e);Hero.setHold(false);});
 svg.addEventListener('pointerleave',e=>Lens.up(e));
