@@ -151,7 +151,7 @@ function updStamens(h,bl){
     G.gold+=(tg-G.gold)*(1-Math.exp(-dt*(tg>G.gold?G.gk*(h.gr||1):G.gk*.35)));
     const gk=G.gold;
     for(const s of G.mem){
-      const a=s.a+Math.sin(t*s.w+s.p)*s.amp*(1+bl*2+vs),l=S.r2*s.l*(1+.06*Math.sin(t*s.wl+s.pl)+bl*.18+vs*.12+gk*.85*(.7+.3*Math.sin(t*s.wl*1.7+s.pl)))*(1+(h.fl||0)*.9);
+      const a=s.a+Math.sin(t*s.w+s.p)*s.amp*(1+bl*2+vs),l=S.r2*s.l*(1+.06*Math.sin(t*s.wl+s.pl)+bl*.18+vs*.12+gk*.85*(.7+.3*Math.sin(t*s.wl*1.7+s.pl)))*(1+(h.fl||0)*.45);
       const x1=Math.cos(s.a)*S.r1,y1=Math.sin(s.a)*S.r1;
       if(gk<.04){
         const x2=Math.cos(a)*l,y2=Math.sin(a)*l;
@@ -159,7 +159,7 @@ function updStamens(h,bl){
         if(G.dots)dd+=`M${f(x2)},${f(y2)}h.1`;
       }else{
         // golden ribbons: a wave runs out along each thread, the tip lags and flutters, each thread on its own beat
-        const nx=Math.cos(a+1.57),ny=Math.sin(a+1.57),amp=l*.16*gk*(1+(h.fl||0)*1.4),cx=Math.cos(a),cy=Math.sin(a);
+        const nx=Math.cos(a+1.57),ny=Math.sin(a+1.57),amp=l*.16*gk*(1+(h.fl||0)*.7),cx=Math.cos(a),cy=Math.sin(a);
         let px=x1,py=y1;d+=`M${f(x1)},${f(y1)}`;
         for(let k=1;k<=5;k++){const u=k/5,r=S.r1+(l-S.r1)*u,w=Math.sin(u*3.4-t*(2.2+s.w*1.4)+s.p)*amp*u*u+wind.x*l*.12*u*u*gk;
           const x=cx*r+nx*w,y=cy*r+ny*w;d+=`Q${f(px*.5+x*.5+nx*w*.3)},${f(py*.5+y*.5+ny*w*.3)} ${f(x)},${f(y)}`;px=x;py=y;}
@@ -565,7 +565,7 @@ const Hero=(()=>{
     else if(state==='fade'){st+=dt;if(st>fd){cycle++;const stem=H.stem;make();H.stem=stem;stem.h=H;state='grow';
       if(pending){pending=false;popping=true;P0=0;pt=0;H.gr=6;H.fade=.5;H.kick=1;}}}
     H.fade=Math.min(1,H.fade+dt*(popping?5:1.2));
-    H.fl=(H.fl||0)*Math.exp(-dt*.9);H.kick=(H.kick||0)*Math.exp(-dt*5);
+    H.fl=(H.fl||0)*Math.exp(-dt*1.4);H.kick=(H.kick||0)*Math.exp(-dt*5);
     if(state==='grow'&&!popping&&H.gr>1)H.gr=Math.max(1,H.gr-dt*4);
     // ripples from the microphone while you sing; their colour follows the pitch
     ripT-=dt;
@@ -580,7 +580,7 @@ const Hero=(()=>{
     const s=H.stem,sp=smooth(P);
     s.len=H.baseLen*(.72+.28*sp);
     const fo=state==='fade'?1-st/fd:H.fade;
-    const sc=(state==='fade'?1+st/fd*.2:1)*(1+(H.kick||0)*.12);
+    const sc=(state==='fade'?1+st/fd*.2:1)*(1+(H.kick||0)*.06);
     H.g.style.opacity=Math.max(0,fo).toFixed(3);
     H.g.setAttribute('transform',`translate(${f(s.tipX)},${f(s.tipY)}) rotate(${f(s.ha)}) scale(${sc.toFixed(3)})`);
     const O=state==='grow'?P:1;
