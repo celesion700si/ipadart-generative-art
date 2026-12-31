@@ -482,7 +482,7 @@ Lens=(()=>{
       const gg=el('g',{},sg),inner=el('g',{},gg);
       const wide=k==='iheart';
       // frosted die-cut backing
-      el('rect',{x:wide?-21:-14,y:-14,width:wide?42:28,height:28,rx:wide?12:10,fill:'#fff','fill-opacity':.24,stroke:'#fff','stroke-opacity':.7,'stroke-width':.9},inner);
+      el('rect',{x:wide?-21:-14,y:-14,width:wide?42:28,height:28,rx:wide?12:10,fill:'#fff','fill-opacity':.32,stroke:'#fff','stroke-opacity':.75,'stroke-width':.9},inner);
       if(k==='gn'){el('rect',{x:-11,y:-11,width:22,height:22,rx:6,fill:'#fff','fill-opacity':.92},inner);el('image',{href:GN_MARK,x:-8.5,y:-8.2,width:17,height:16.5},inner);}
       else if(wide){el('text',{x:-12,y:-1,'font-size':11,'font-weight':600,fill:'#fff','text-anchor':'middle','font-family':'-apple-system,Helvetica,Arial,sans-serif'},inner).textContent='I';
         el('path',Object.assign({d:heart(8,-6,.85)},{fill:'none',stroke:'#fff','stroke-width':1.4,'stroke-linejoin':'round'}),inner);
@@ -492,9 +492,9 @@ Lens=(()=>{
     });
   }
   function placeStickers(){
-    const k=r*.0072,spin=t*.12;
+    const k=r*.0086,spin=t*.12;
     stk.forEach((q,i)=>{
-      const a=q.a+spin+Math.sin(t*.7+q.ph)*.03,rr=r*(q.wide?.74:.8);
+      const a=q.a+spin+Math.sin(t*.7+q.ph)*.03,rr=r*(q.wide?.72:.78);
       const pop=Math.max(0,Math.min(1,(r/(tr||r||1))*1.25-i*.025));
       q.g.setAttribute('transform',`translate(${f(Math.cos(a)*rr)},${f(Math.sin(a)*rr)}) rotate(${f(q.tilt+Math.sin(t*.9+q.ph)*3)}) scale(${(k*q.sz*(.6+.4*pop)).toFixed(3)})`);
     });
