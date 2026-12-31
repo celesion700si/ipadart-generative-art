@@ -148,10 +148,10 @@ function updStamens(h,bl){
   for(const G of S.groups){
     let d='',dd='';
     const tg=Math.max(0,Math.min(1,(vs*1.35-G.th)/.35));
-    G.gold+=(tg-G.gold)*(1-Math.exp(-dt*(tg>G.gold?G.gk:G.gk*.35)));
+    G.gold+=(tg-G.gold)*(1-Math.exp(-dt*(tg>G.gold?G.gk*(h.gr||1):G.gk*.35)));
     const gk=G.gold;
     for(const s of G.mem){
-      const a=s.a+Math.sin(t*s.w+s.p)*s.amp*(1+bl*2+vs),l=S.r2*s.l*(1+.06*Math.sin(t*s.wl+s.pl)+bl*.18+vs*.12+gk*.85*(.7+.3*Math.sin(t*s.wl*1.7+s.pl)));
+      const a=s.a+Math.sin(t*s.w+s.p)*s.amp*(1+bl*2+vs),l=S.r2*s.l*(1+.06*Math.sin(t*s.wl+s.pl)+bl*.18+vs*.12+gk*.85*(.7+.3*Math.sin(t*s.wl*1.7+s.pl)))*(1+(h.fl||0)*.9);
       const x1=Math.cos(s.a)*S.r1,y1=Math.sin(s.a)*S.r1;
       if(gk<.04){
         const x2=Math.cos(a)*l,y2=Math.sin(a)*l;
@@ -159,7 +159,7 @@ function updStamens(h,bl){
         if(G.dots)dd+=`M${f(x2)},${f(y2)}h.1`;
       }else{
         // golden ribbons: a wave runs out along each thread, the tip lags and flutters, each thread on its own beat
-        const nx=Math.cos(a+1.57),ny=Math.sin(a+1.57),amp=l*.16*gk,cx=Math.cos(a),cy=Math.sin(a);
+        const nx=Math.cos(a+1.57),ny=Math.sin(a+1.57),amp=l*.16*gk*(1+(h.fl||0)*1.4),cx=Math.cos(a),cy=Math.sin(a);
         let px=x1,py=y1;d+=`M${f(x1)},${f(y1)}`;
         for(let k=1;k<=5;k++){const u=k/5,r=S.r1+(l-S.r1)*u,w=Math.sin(u*3.4-t*(2.2+s.w*1.4)+s.p)*amp*u*u+wind.x*l*.12*u*u*gk;
           const x=cx*r+nx*w,y=cy*r+ny*w;d+=`Q${f(px*.5+x*.5+nx*w*.3)},${f(py*.5+y*.5+ny*w*.3)} ${f(x)},${f(y)}`;px=x;py=y;}
@@ -440,8 +440,8 @@ function build(){
 
 /* ---------- liquid-glass lens: hold and drag to magnify the engraving under your finger ---------- */
 Lens=(()=>{
-  let g=null,mag,clipC,rim,x=0,y=0,tx=0,ty=0,r=0,tr=0,on=false,downAt=0,sx=0,sy=0,held=false,pid=null;
-  const Z=1.75;
+  let g=null,mag,clipC,rim,x=0,y=0,tx=0,ty=0,r=0,rv=0,tr=0,on=false,downAt=0,sx=0,sy=0,held=false,pid=null;
+  const Z=1.9,LR=.32,LOFF=.27;
   function build(){
     const defs=el('defs',{},svg);
     const cp=el('clipPath',{id:'lensClip'},defs);clipC=el('circle',{r:0},cp);
@@ -461,22 +461,25 @@ Lens=(()=>{
   function drawRim(){
     rim.textContent='';
     // soft drop shadow ring, refracted bright edge, shaded lower side and a crescent highlight
-    el('circle',{r:f(r+3),fill:'none',stroke:'#0b0c2e','stroke-opacity':.28,'stroke-width':6},rim);
+    el('circle',{r:f(r+5),fill:'none',stroke:'#0b0c2e','stroke-opacity':.32,'stroke-width':11},rim);
     el('circle',{r:f(r),fill:'url(#lensShade)'},rim);
     el('circle',{r:f(r),fill:'url(#lensRim)'},rim);
-    el('circle',{r:f(r-.8),fill:'none',stroke:'#fff','stroke-opacity':.55,'stroke-width':1.4},rim);
+    el('circle',{r:f(r-1.8),fill:'none',stroke:'#fff','stroke-opacity':.85,'stroke-width':3.6},rim);
+    el('circle',{r:f(r+1.2),fill:'none',stroke:'#f6d27a','stroke-opacity':.55,'stroke-width':1.6},rim);
     const a1=-2.55,a2=-1.05,rr=r*.86;
-    el('path',{d:`M${f(Math.cos(a1)*rr)},${f(Math.sin(a1)*rr)}A${f(rr)},${f(rr)} 0 0 1 ${f(Math.cos(a2)*rr)},${f(Math.sin(a2)*rr)}`,fill:'none',stroke:'#fff','stroke-opacity':.7,'stroke-width':f(r*.05),'stroke-linecap':'round'},rim);
+    el('path',{d:`M${f(Math.cos(a1)*rr)},${f(Math.sin(a1)*rr)}A${f(rr)},${f(rr)} 0 0 1 ${f(Math.cos(a2)*rr)},${f(Math.sin(a2)*rr)}`,fill:'none',stroke:'#fff','stroke-opacity':.85,'stroke-width':f(r*.065),'stroke-linecap':'round'},rim);
     const b1=.5,b2=1.35,br=r*.9;
-    el('path',{d:`M${f(Math.cos(b1)*br)},${f(Math.sin(b1)*br)}A${f(br)},${f(br)} 0 0 1 ${f(Math.cos(b2)*br)},${f(Math.sin(b2)*br)}`,fill:'none',stroke:'#fff','stroke-opacity':.28,'stroke-width':f(r*.025),'stroke-linecap':'round'},rim);
+    el('path',{d:`M${f(Math.cos(b1)*br)},${f(Math.sin(b1)*br)}A${f(br)},${f(br)} 0 0 1 ${f(Math.cos(b2)*br)},${f(Math.sin(b2)*br)}`,fill:'none',stroke:'#fff','stroke-opacity':.4,'stroke-width':f(r*.035),'stroke-linecap':'round'},rim);
   }
   let lastR=-1;
   function update(dt){
     if(!g)return;
-    if(window.__LUMEN_LENS){const q=window.__LUMEN_LENS;on=true;tr=Math.min(VW,VH)*.17;tx=q.x;ty=q.y;}
-    if(held&&!on&&performance.now()-downAt>260){on=true;tr=Math.min(VW,VH)*.17;}
+    if(window.__LUMEN_LENS){const q=window.__LUMEN_LENS;on=true;tr=Math.min(VW,VH)*LR;tx=q.x;ty=q.y;}
+    if(held&&!on&&performance.now()-downAt>220){on=true;tr=Math.min(VW,VH)*LR;}
     if(!on)tr=0;
-    const k=1-Math.exp(-dt*(on?14:5));x+=(tx-x)*k;y+=(ty-y)*k;r+=(tr-r)*(1-Math.exp(-dt*(on?9:3.2)));
+    const k=1-Math.exp(-dt*(on?14:5));x+=(tx-x)*k;y+=(ty-y)*k;
+    // pops in on a springy overshoot, melts away smoothly
+    if(on){const d=Math.min(dt,.033);rv+=((tr-r)*260-rv*15)*d;r+=rv*d;}else{rv=0;r+=(tr-r)*(1-Math.exp(-dt*4.5));}
     if(r<1&&!on){if(g.getAttribute('display')!=='none'){g.setAttribute('opacity',0);g.setAttribute('display','none');}return;}
     if(g.getAttribute('display')==='none')g.removeAttribute('display');
     g.setAttribute('opacity',Math.min(1,r/(Math.min(VW,VH)*.12)).toFixed(3));
@@ -487,14 +490,15 @@ Lens=(()=>{
     if(Math.abs(r-lastR)>.6){lastR=r;drawRim();}
     rim.setAttribute('transform',`translate(${f(x)},${f(y)}) scale(${wob.toFixed(3)})`);
   }
-  function down(e,px,py){held=true;pid=e.pointerId;downAt=performance.now();sx=px;sy=py;tx=x=px;ty=y=py-(e.pointerType==='touch'?Math.min(VW,VH)*.14:0);}
-  function move(e,px,py){if(!held||e.pointerId!==pid)return;if(!on&&Math.hypot(px-sx,py-sy)>18){on=true;tr=Math.min(VW,VH)*.17;}tx=px;ty=py-(e.pointerType==='touch'?Math.min(VW,VH)*.14:0);}
+  function down(e,px,py){held=true;pid=e.pointerId;downAt=performance.now();sx=px;sy=py;tx=x=px;ty=y=py-(e.pointerType==='touch'?Math.min(VW,VH)*LOFF:0);}
+  function move(e,px,py){if(!held||e.pointerId!==pid)return;if(!on&&Math.hypot(px-sx,py-sy)>18){on=true;tr=Math.min(VW,VH)*LR;}tx=px;ty=py-(e.pointerType==='touch'?Math.min(VW,VH)*LOFF:0);}
   function up(e){if(e&&e.pointerId!==pid)return;held=false;on=false;}
   return{build,update,down,move,up,active:()=>on};
 })();
 /* ---------- sing a flower: a bud in the middle opens petal by petal while you hum, then bursts into gold ---------- */
 const Hero=(()=>{
-  let H=null,P=0,quiet=0,state='grow',st=0,cycle=0,hold=false,R0=200,pos=[.5,.46],ripT=0,rip=[],pollen=[];
+  let H=null,P=0,quiet=0,state='grow',st=0,cycle=0,hold=false,R0=200,pos=[.5,.46],ripT=0,rip=[],pollen=[],popping=false,P0=0,pt=0,pending=false,fd=1.3;
+  const POP=.42;
   const smooth=x=>{x=Math.max(0,Math.min(1,x));return x*x*(3-2*x);};
   function make(){
     const keep=rng;rng=prng(9100+cycle*77);
@@ -515,7 +519,7 @@ const Hero=(()=>{
     addStamens(H,H.c,80,R0*.18,R0*.44,'ln',3.6);
     sphere(H.c,R0*.16);
     rng=keep;
-    P=0;quiet=0;state='grow';st=0;g.style.opacity='0';H.fade=0;
+    P=0;quiet=0;state='grow';st=0;g.style.opacity='0';H.fade=0;H.fl=0;H.gr=1;H.kick=0;
   }
   function build(){
     cycle=0;rip=[];pollen=[];
@@ -533,26 +537,41 @@ const Hero=(()=>{
     return[VW*.93,VH*.96];
   }
   function burst(x,y){
-    Music.bloomBig();petalShower(x,y);
+    Music.bloomBig();if(Voice.duck)Voice.duck(1.3);petalShower(x,y);H.fl=1;H.gr=6;
     for(let i=0;i<70;i++){const a=Math.random()*6.28,v=120+Math.random()*420,e=el('circle',{r:f(1.5+Math.random()*3.5),fill:'#f2c45a'},gFx);
       pollen.push({e,x,y,vx:Math.cos(a)*v,vy:Math.sin(a)*v-120,life:0,L:1.6+Math.random()*1.4});}
+  }
+  function ripple(x,y,c,v,w){rip.push({e:el('circle',{cx:f(x),cy:f(y),r:1,fill:'none',stroke:c,'stroke-width':w||2.4},gRipple),r:10,life:0,v});}
+  // one short "ha", "ho" or clap: the bud opens at once; while a flower is already open, the next one is queued and a garden flower answers
+  function hit(s){
+    if(!H||!H.stem)return;
+    const [mx,my]=micPoint();ripple(mx,my,'#f2c45a',700+s*500,3.2);
+    H.kick=1;
+    if(state==='grow'&&!popping){popping=true;P0=P;pt=0;quiet=0;H.gr=6;return;}
+    pending=true;H.fl=Math.max(H.fl||0,.8);
+    const cand=heads.filter(h=>h.kind!=='hero');
+    if(cand.length){bloom(cand[Math.floor(Math.random()*cand.length)]);if(Voice.duck)Voice.duck(.5);}
   }
   function update(dt){
     if(!H||!H.stem)return;
     const singing=Voice.chant||hold;
     const amt=hold&&!Voice.chant?.8:Voice.amt;
     if(state==='grow'){
-      if(singing){P=Math.min(1,P+dt*(.44+.12*amt));quiet=0;}
+      if(popping){pt+=dt;const u=Math.min(1,pt/POP);P=Math.max(P,P0+(1-P0)*(1-Math.pow(1-u,3)));if(u>=1)P=1;}
+      else if(singing){P=Math.min(1,P+dt*(.44+.12*amt));quiet=0;}
       else{quiet+=dt;if(quiet>1.1)P=Math.max(0,P-dt*.1);} // a breath does not undo it
-      if(P>=1){state='full';st=0;const s=H.stem;burst(s.tipX,s.tipY);}
-    }else if(state==='full'){st+=dt;if(st>2.6){state='fade';st=0;}}
-    else if(state==='fade'){st+=dt;if(st>1.3){cycle++;const stem=H.stem;make();H.stem=stem;stem.h=H;state='grow';}}
-    H.fade=Math.min(1,H.fade+dt*1.2);
+      if(P>=1){state='full';st=0;popping=false;const s=H.stem;burst(s.tipX,s.tipY);}
+    }else if(state==='full'){st+=dt;if(st>(pending?.45:2.4)){state='fade';st=0;fd=pending?.32:1.3;}}
+    else if(state==='fade'){st+=dt;if(st>fd){cycle++;const stem=H.stem;make();H.stem=stem;stem.h=H;state='grow';
+      if(pending){pending=false;popping=true;P0=0;pt=0;H.gr=6;H.fade=.5;H.kick=1;}}}
+    H.fade=Math.min(1,H.fade+dt*(popping?5:1.2));
+    H.fl=(H.fl||0)*Math.exp(-dt*.9);H.kick=(H.kick||0)*Math.exp(-dt*5);
+    if(state==='grow'&&!popping&&H.gr>1)H.gr=Math.max(1,H.gr-dt*4);
     // ripples from the microphone while you sing; their colour follows the pitch
     ripT-=dt;
     if(singing&&ripT<=0){ripT=.42;const [mx,my]=hold&&!Voice.chant?[H.stem.tipX,H.stem.tipY]:micPoint();const p=Voice.pitch;
       const c='rgb('+[239+(242-239)*p,230+(196-230)*p,214+(90-214)*p].map(Math.round).join(',')+')';
-      rip.push({e:el('circle',{cx:f(mx),cy:f(my),r:1,fill:'none',stroke:c,'stroke-width':2.4},gRipple),r:10,life:0,v:280+amt*260});}
+      ripple(mx,my,c,280+amt*260);}
     for(let i=rip.length-1;i>=0;i--){const q=rip[i];q.life+=dt;q.r+=q.v*dt;q.e.setAttribute('r',f(q.r));q.e.setAttribute('stroke-opacity',(Math.max(0,.6-q.life*.22)).toFixed(3));if(q.life>2.8){q.e.remove();rip.splice(i,1);}}
     for(let i=pollen.length-1;i>=0;i--){const q=pollen[i];q.life+=dt;q.vy+=160*dt;q.vx*=Math.exp(-dt*1.2);q.vy*=Math.exp(-dt*.8);q.x+=q.vx*dt;q.y+=q.vy*dt;
       q.e.setAttribute('cx',f(q.x));q.e.setAttribute('cy',f(q.y));q.e.setAttribute('opacity',Math.max(0,1-q.life/q.L).toFixed(3));if(q.life>q.L){q.e.remove();pollen.splice(i,1);}}
@@ -560,8 +579,8 @@ const Hero=(()=>{
   function place(){
     const s=H.stem,sp=smooth(P);
     s.len=H.baseLen*(.72+.28*sp);
-    const fo=state==='fade'?1-st/1.3:H.fade;
-    const sc=state==='fade'?1+st*.15:1;
+    const fo=state==='fade'?1-st/fd:H.fade;
+    const sc=(state==='fade'?1+st/fd*.2:1)*(1+(H.kick||0)*.12);
     H.g.style.opacity=Math.max(0,fo).toFixed(3);
     H.g.setAttribute('transform',`translate(${f(s.tipX)},${f(s.tipY)}) rotate(${f(s.ha)}) scale(${sc.toFixed(3)})`);
     const O=state==='grow'?P:1;
@@ -578,10 +597,10 @@ const Hero=(()=>{
     // a soft gold pulse invites you to sing while it is still a bud; the rest of the garden steps back as it opens
     const inv=state==='grow'?Math.max(0,1-P*6):0;
     H.halo.setAttribute('stroke-opacity',(inv*(.18+.22*Math.sin(t*2.2))).toFixed(3));H.halo.setAttribute('r',f(R0*(.4+.05*Math.sin(t*2.2))));
-    if(gHead&&gHead.style)gHead.style.opacity=(1-.42*(state==='fade'?Math.max(0,1-st/1.3):sp)).toFixed(3);
+    if(gHead&&gHead.style)gHead.style.opacity=(1-.42*(state==='fade'?Math.max(0,1-st/fd):sp)).toFixed(3);
   }
   function near(x,y){if(!H||!H.stem)return false;return Math.hypot(H.stem.tipX-x,H.stem.tipY-y)<R0*(.35+.75*smooth(P));}
-  return{build,update,place,near,setHold:v=>{hold=v;},head:()=>H};
+  return{build,update,place,near,hit,setHold:v=>{hold=v;},head:()=>H};
 })();
 /* ---------- per-frame ---------- */
 function updHead(h,bucketDt){
@@ -734,7 +753,18 @@ const Voice=(()=>{
   let ctx=null,an=null,buf=null,stream=null,asked=false,state='off',floor=.002,sus=0,fcnt=0,err='',last={rms:0,clar:0,f:0};
   const dbg=/[?&#]debug/.test(location.search+location.hash)?document.createElement('div'):null;
   if(dbg){dbg.style.cssText='position:fixed;left:8px;top:40px;z-index:9;font:11px/1.35 ui-monospace,Menlo,monospace;color:#efe6d6;background:rgba(20,21,60,.75);padding:6px 8px;border-radius:8px;pointer-events:none;white-space:pre';document.body.appendChild(dbg);}
-  const V={amt:0,pitch:0,chant:false,lvl:0};
+  const V={amt:0,pitch:0,chant:false,lvl:0,onsets:0,onHit:null};
+  let env=0,cool=0,duckT=0,lastOn=0;
+  // a short burst ("ha", "ho", a clap): the loudness jumps well above what it was a moment ago
+  function onset(dt){
+    an.getFloatTimeDomainData(buf);
+    const n=buf.length;let e=0;for(let i=n-512;i<n;i++)e+=buf[i]*buf[i];const rms=Math.sqrt(e/512);lastOn=rms;
+    cool-=dt;duckT-=dt;
+    const th=Math.max(.008,floor*5)*(duckT>0?3:1);
+    if(cool<=0&&rms>th&&rms>env*2.2+.002){cool=.2;V.onsets++;const s=Math.min(1,.35+(rms-th)/.05);if(V.onHit)V.onHit(s);}
+    env=rms>env?rms:env+(rms-env)*(1-Math.exp(-dt*6));
+  }
+  V.duck=function(sec){duckT=Math.max(duckT,sec);};
   const coilEl=(()=>{const b=document.getElementById('mic');return b&&b.querySelector?b.querySelector('.coil'):null;})();
   function setBtn(){const b=document.getElementById('mic');if(!b||!b.setAttribute)return;b.setAttribute('data-state',state);b.setAttribute('aria-pressed',state==='on'?'true':'false');b.setAttribute('aria-label',state==='on'?'Stop listening':'Listen for chanting');}
   async function start(){
@@ -764,9 +794,10 @@ const Voice=(()=>{
     return{rms,clar:best,f:bl?sr/bl:0};
   }
   V.update=function(dt){
-    if(window.__LUMEN_SIM){const s=window.__LUMEN_SIM;V.chant=s.chant;V.amt+=(s.amt-V.amt)*(1-Math.exp(-dt*.8));V.pitch=s.pitch;return;}
+    if(window.__LUMEN_SIM){const s=window.__LUMEN_SIM;if(s.hit){s.hit=0;V.onsets++;if(V.onHit)V.onHit(.8);}V.chant=s.chant;V.amt+=(s.amt-V.amt)*(1-Math.exp(-dt*.8));V.pitch=s.pitch;return;}
     if(state!=='on'||!an){V.chant=false;V.amt*=Math.exp(-dt*.4);if(dbg&&(fcnt++)%10===0)dbg.textContent=`mic ${state}${err?' '+err:''}\naudio ${ctx?ctx.state:'-'}\n(tap the screen to start)`;return;}
-    if(dbg&&fcnt%10===0)dbg.textContent=`mic ${state}${err?' '+err:''}\naudio ${ctx?ctx.state:'-'} ${ctx?ctx.sampleRate:''}\nlevel ${last.rms.toFixed(4)} floor ${floor.toFixed(4)}\nclarity ${last.clar.toFixed(2)} pitch ${last.f.toFixed(0)}Hz\nchant ${V.chant?'YES':'no'} amt ${V.amt.toFixed(2)}`;
+    if(dbg&&fcnt%10===0)dbg.textContent=`mic ${state}${err?' '+err:''}\naudio ${ctx?ctx.state:'-'} ${ctx?ctx.sampleRate:''}\nlevel ${last.rms.toFixed(4)} floor ${floor.toFixed(4)}\nclarity ${last.clar.toFixed(2)} pitch ${last.f.toFixed(0)}Hz\nchant ${V.chant?'YES':'no'} amt ${V.amt.toFixed(2)}\nburst ${lastOn.toFixed(4)} hits ${V.onsets}`;
+    onset(dt);
     if((fcnt++)%2)return;dt*=2;
     const r=analyse();
     last=r;
@@ -785,6 +816,7 @@ const Voice=(()=>{
   V.toggle=function(){asked=true;if(state==='on')stop();else start();};
   return V;
 })();
+Voice.onHit=s=>Hero.hit(s);
 function bloom(h){
   if(!h)return;h.bl=1;h.bt=t;Music.strum();
   if(!reduce)h.lines.forEach(l=>{l.classList.remove('dr');void l.getBoundingClientRect();l.style.animationDelay=(Math.random()*.4).toFixed(2)+'s';l.classList.add('dr');});
