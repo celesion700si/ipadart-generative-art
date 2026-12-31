@@ -151,7 +151,7 @@ function updStamens(h,bl){
     G.gold+=(tg-G.gold)*(1-Math.exp(-dt*(tg>G.gold?G.gk*(h.gr||1):G.gk*.35)));
     const gk=G.gold;
     for(const s of G.mem){
-      const a=s.a+Math.sin(t*s.w+s.p)*s.amp*(1+bl*2+vs),l=S.r2*s.l*(1+.06*Math.sin(t*s.wl+s.pl)+bl*.18+vs*.12+gk*.85*(.7+.3*Math.sin(t*s.wl*1.7+s.pl)))*(1+(h.fl||0)*.45);
+      const a=s.a+Math.sin(t*s.w+s.p)*s.amp*(1+bl*2+vs),l=S.r2*s.l*(1+.06*Math.sin(t*s.wl+s.pl)+bl*.18+vs*.12+gk*.85*(.7+.3*Math.sin(t*s.wl*1.7+s.pl)))*(1+(h.fl||0)*.12);
       const x1=Math.cos(s.a)*S.r1,y1=Math.sin(s.a)*S.r1;
       if(gk<.04){
         const x2=Math.cos(a)*l,y2=Math.sin(a)*l;
@@ -159,7 +159,7 @@ function updStamens(h,bl){
         if(G.dots)dd+=`M${f(x2)},${f(y2)}h.1`;
       }else{
         // golden ribbons: a wave runs out along each thread, the tip lags and flutters, each thread on its own beat
-        const nx=Math.cos(a+1.57),ny=Math.sin(a+1.57),amp=l*.16*gk*(1+(h.fl||0)*.7),cx=Math.cos(a),cy=Math.sin(a);
+        const nx=Math.cos(a+1.57),ny=Math.sin(a+1.57),amp=l*.16*gk*(1+(h.fl||0)*.18),cx=Math.cos(a),cy=Math.sin(a);
         let px=x1,py=y1;d+=`M${f(x1)},${f(y1)}`;
         for(let k=1;k<=5;k++){const u=k/5,r=S.r1+(l-S.r1)*u,w=Math.sin(u*3.4-t*(2.2+s.w*1.4)+s.p)*amp*u*u+wind.x*l*.12*u*u*gk;
           const x=cx*r+nx*w,y=cy*r+ny*w;d+=`Q${f(px*.5+x*.5+nx*w*.3)},${f(py*.5+y*.5+ny*w*.3)} ${f(x)},${f(y)}`;px=x;py=y;}
@@ -251,10 +251,10 @@ function updStem(s){
   const dt=Math.min(.12,Math.max(.001,t-s.lastT));s.lastT=t;
   const lw=localWind(s.bx,s.id,s.lag);s.wx+=(lw-s.wx)*(1-Math.exp(-dt*s.wr));
   const sideK=s.mode==='nod'?.25:1,nodK=s.mode==='side'?.15:s.nodA;
-  const sway=fbm(t*s.nr,s.seed)*s.sa*s.va*1.6*sideK*(1+Voice.amt*2.6);
+  const sway=fbm(t*s.nr,s.seed)*s.sa*s.va*1.6*sideK*(1+Voice.amt*.6);
   s.nod=fbm(t*s.nr*1.3,s.seed+211)*nodK*s.va;
   const a=s.ang+sway+s.wx*.32/s.stiff/Math.sqrt(s.sz);
-  const L=s.len*(1+fbm(t*s.nr*.6,s.seed+97)*s.la+(s.h.bl*.03)+s.h.vs*(.14+.24*Voice.pitch)-Math.abs(s.nod)*.035)-Math.max(0,wind.y)*s.len*.03;
+  const L=s.len*(1+fbm(t*s.nr*.6,s.seed+97)*s.la+(s.h.bl*.03)+(s.h.lf||0)*(.045+.035*Voice.pitch)-Math.abs(s.nod)*.035)-Math.max(0,wind.y)*s.len*.03;
   const bend=s.bk+fbm(t*s.nr*.8,s.seed+53)*.14*s.va+s.wx*.25/Math.sqrt(s.sz);
   const Lmax=s.h.vs>.01?Math.max(s.len,(s.by-VH*.05-s.h.r*.5)/Math.max(.3,Math.cos(a))):1e9;const L2=Math.min(L,Lmax);
   const tx=s.bx+Math.sin(a)*L2,ty=s.by-Math.cos(a)*L2;
@@ -538,8 +538,8 @@ const Hero=(()=>{
   }
   function burst(x,y){
     Music.bloomBig();if(Voice.duck)Voice.duck(1.3);petalShower(x,y);H.fl=1;H.gr=6;
-    for(let i=0;i<70;i++){const a=Math.random()*6.28,v=120+Math.random()*420,e=el('circle',{r:f(1.5+Math.random()*3.5),fill:'#f2c45a'},gFx);
-      pollen.push({e,x,y,vx:Math.cos(a)*v,vy:Math.sin(a)*v-120,life:0,L:1.6+Math.random()*1.4});}
+    for(let i=0;i<40;i++){const a=Math.random()*6.28,v=60+Math.random()*200,e=el('circle',{r:f(1.5+Math.random()*3.5),fill:'#f2c45a'},gFx);
+      pollen.push({e,x,y,vx:Math.cos(a)*v,vy:Math.sin(a)*v-40,life:0,L:1.6+Math.random()*1.4});}
   }
   function ripple(x,y,c,v,w){rip.push({e:el('circle',{cx:f(x),cy:f(y),r:1,fill:'none',stroke:c,'stroke-width':w||2.4},gRipple),r:10,life:0,v});}
   // one short "ha", "ho" or clap: the bud opens at once; while a flower is already open, the next one is queued and a garden flower answers
@@ -578,9 +578,10 @@ const Hero=(()=>{
   }
   function place(){
     const s=H.stem,sp=smooth(P);
-    s.len=H.baseLen*(.72+.28*sp);
+    H.lf=(H.lf||0)+(sp-(H.lf||0))*(1-Math.exp(-Math.min(.05,t-(H.lt||t))*1.2));H.lt=t; // the stem rises slowly, never with a jump
+    s.len=H.baseLen*(.9+.1*H.lf);
     const fo=state==='fade'?1-st/fd:H.fade;
-    const sc=(state==='fade'?1+st/fd*.2:1)*(1+(H.kick||0)*.06);
+    const sc=state==='fade'?1+st/fd*.06:1;
     H.g.style.opacity=Math.max(0,fo).toFixed(3);
     H.g.setAttribute('transform',`translate(${f(s.tipX)},${f(s.tipY)}) rotate(${f(s.ha)}) scale(${sc.toFixed(3)})`);
     const O=state==='grow'?P:1;
@@ -612,7 +613,7 @@ function updHead(h,bucketDt){
     const ob=bl*Math.max(0,Math.min(1,(bt-p.dl)/.5));
     const vo=Math.max(0,Math.min(1,(h.vs*1.5-p.vdl)/.5));
     const a=p.base+Math.sin(t*p.w1+p.p1)*p.a1+ob*6*Math.sin(p.p1)+vo*8*Math.sin(p.p1+1);
-    const sx=1+Math.sin(t*p.w2+p.p2)*p.s1+(ob*.12+vo*.19)*p.open,sy=1+Math.sin(t*p.w3+p.p3)*p.s2+(ob*.16+vo*.32)*p.open;
+    const sx=1+Math.sin(t*p.w2+p.p2)*p.s1+(ob*.12+vo*.1)*p.open,sy=1+Math.sin(t*p.w3+p.p3)*p.s2+(ob*.16+vo*.16)*p.open;
     p.g.setAttribute('transform',`rotate(${f(a)}) scale(${sx.toFixed(3)},${sy.toFixed(3)})`);
   }
   updStamens(h,bl);
@@ -634,7 +635,8 @@ function frame(now){
   heads.forEach(h=>{h.bl*=Math.exp(-dt*.9);
     h.vt=Voice.chant?h.vt+dt:Math.max(0,h.vt-dt*1.5);
     const tg=h.vt>h.vlag?Voice.amt*h.vg:0;
-    h.vs+=(tg-h.vs)*(1-Math.exp(-dt*(tg>h.vs?h.vk:h.vk*.4)));});
+    h.vs+=(tg-h.vs)*(1-Math.exp(-dt*(tg>h.vs?h.vk:h.vk*.4)));
+    h.lf=(h.lf||0)+(h.vs-(h.lf||0))*(1-Math.exp(-dt*1.1));});
   leaves.forEach((l,i)=>{if(i%B!==bk)return;l.wx+=(localWind(l.x,l.id,l.lag)-l.wx)*.08*B;l.g.setAttribute('transform',`translate(${f(l.x)},${f(l.y)}) rotate(${f(l.ang+fbm(t*l.nr,l.seed)*l.amp+l.wx*5*l.k)})`);});
   meadow.forEach((m,i)=>{if(i%B!==bk)return;
     m.wx+=(localWind(m.x,m.id,m.lag)-m.wx)*.12*B;
