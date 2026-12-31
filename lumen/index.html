@@ -429,7 +429,7 @@ function build(){
   });
   // tendrils on a few of the stems
   stems.forEach((s,i)=>{if([0,2,3,5,7,9,12].includes(i))addTendril(s);});
-  Hero.build();
+  if(!/[?&]nomic\b/.test(location.search))Hero.build(); // the card version (?nomic) has no singing bud
   // meadow band
   for(let i=0;i<3;i++)grassPatch(land?34:24);
   const nM=land?70:56;
